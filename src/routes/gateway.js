@@ -2,7 +2,7 @@
 import { json, readJson, bad, forbidden, notFound, HttpError } from '../lib/http.js';
 import { requireAuth } from '../lib/session.js';
 import { auditStmt } from '../lib/audit.js';
-import { nowIso, normPhone, normEmail, placeholders } from '../lib/util.js';
+import { nowIso, normPhone, normEmail, placeholders, pageNum } from '../lib/util.js';
 import { nextRef } from '../lib/counters.js';
 import { quoteDues } from './fees.js';
 import { createPaymentStmts, finalizeStmts, releaseStmts, guardStmt, isGuardError } from '../lib/payments.js';
@@ -218,7 +218,7 @@ export async function listEvents(request, env) {
   await requireAuth(request, env, ['admin', 'bendahari']);
   const p = new URL(request.url).searchParams;
   const st = p.get('status');
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const where = []; const binds = [];
   if (['Belum Disahkan', 'Berjaya', 'Gagal', 'Dibatalkan', 'Tidak Sepadan', 'Checksum Tidak Sah'].includes(st)) { where.push('e.status_sahih = ?'); binds.push(st); }
   if (p.get('q')) { where.push('e.order_no LIKE ?'); binds.push(String(p.get('q')).toUpperCase().replace(/[^A-Z0-9-]/g, '') + '%'); }

@@ -2,7 +2,7 @@
 import { json, readJson, bad, forbidden, notFound, HttpError } from '../lib/http.js';
 import { requireAuth } from '../lib/session.js';
 import { auditStmt } from '../lib/audit.js';
-import { nowIso, myToday, isDate, noFormula, maskIc, URUS } from '../lib/util.js';
+import { nowIso, myToday, isDate, noFormula, maskIc, URUS, pageNum } from '../lib/util.js';
 import { nextRef } from '../lib/counters.js';
 import { quoteDues } from './fees.js';
 import { uploadToDrive, fileInsertStmt, discardDrive } from '../lib/storage.js';
@@ -64,7 +64,7 @@ export async function listPayments(request, env) {
     const like = '%' + q.toUpperCase().replace(/[\\%_]/g, (c) => '\\' + c) + '%';
     binds.push(like, like, like);
   }
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const w = where.length ? ' WHERE ' + where.join(' AND ') : '';
   const order = status === 'Menunggu Kelulusan' ? 'p.created_at ASC' : 'p.created_at DESC';
   const [total, rows] = await env.DB.batch([

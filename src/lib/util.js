@@ -89,3 +89,9 @@ export function normEmail(v) {
 export function placeholders(n) {
   return Array(n).fill('?').join(',');
 }
+
+/** Nombor halaman selamat (integer 1..max); input bukan nombor -> 1. */
+export function pageNum(v, max = 1000) {
+  const n = Number.parseInt(String(v ?? '1'), 10);
+  return Number.isFinite(n) ? Math.max(1, Math.min(max, n)) : 1;
+}

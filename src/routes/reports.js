@@ -3,7 +3,7 @@ import { json, bad, forbidden, notFound } from '../lib/http.js';
 import { requireAuth } from '../lib/session.js';
 import { auditStmt } from '../lib/audit.js';
 import { LAPORAN, tunggakanRingkas, kutipanRingkas } from '../lib/reports.js';
-import { myYear, myToday, isDate, nowIso, addMinutes } from '../lib/util.js';
+import { myYear, myToday, isDate, nowIso, addMinutes, pageNum } from '../lib/util.js';
 import { bayarcashReady } from '../lib/bayarcash.js';
 import { sweepStaleOnline } from './gateway.js';
 
@@ -37,7 +37,7 @@ export async function auditLog(request, env) {
   const dari = p.get('dari'); const hingga = p.get('hingga');
   if (dari) { if (!isDate(dari)) throw bad('Tarikh tidak sah.'); w.push('a.masa >= ?'); b.push(dari); }
   if (hingga) { if (!isDate(hingga)) throw bad('Tarikh tidak sah.'); w.push('a.masa < ?'); b.push(hingga + 'T99'); }
-  const page = Math.max(1, Math.min(2000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 2000);
   const wh = w.length ? 'WHERE ' + w.join(' AND ') : '';
   const [tot, rows, jenis] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS n FROM audit_log a LEFT JOIN users u ON u.id = a.user_id ${wh}`).bind(...b),

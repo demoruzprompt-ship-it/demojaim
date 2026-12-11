@@ -5,6 +5,7 @@ import { auditStmt } from '../lib/audit.js';
 import {
   normalizeIc, isValidIc, maskIc, nowIso, isDate, noFormula, normPhone, normEmail,
   URUS, IC_PENUH, HUBUNGAN, placeholders,
+  pageNum,
 } from '../lib/util.js';
 import { syncDuesWithMember } from '../lib/dues.js';
 
@@ -41,7 +42,7 @@ export async function listMembers(request, env) {
   const q = (p.get('q') || '').trim().slice(0, 100);
   const daerah = Number(p.get('daerah_id') || 0);
   const status = p.get('status') || '';
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const per = p.get('semua') === '1' ? 1000 : PAGE;
   const where = [];
   const binds = [];

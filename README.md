@@ -11,7 +11,7 @@ public/     PWA (index.html, setup.html, css/, js/, sw.js, manifest, ikon)
 src/        Worker: index.js (router), lib/ (sesi, crypto, Google, Bayarcash, Drive), routes/
 db/         schema.sql, seed.sql (jalankan di konsol D1)
 gateway/    Code.gs: Apps Script Drive Gateway
-tests/      ujian (Node) + mock Drive Gateway + fixture data ujian
+tests/      ujian (Node), pentest, mock Drive Gateway + mock Bayarcash, fixture data ujian
 ```
 
 ## Jalankan secara local
@@ -21,6 +21,7 @@ npm install
 npm run db:local                                    # schema + seed ke D1 local
 npx wrangler d1 execute etakmir --local --file tests/fixtures/members-ujian.sql   # 5 guru ujian (Fasa 1)
 npm run mock:gateway                                # terminal lain: mock Drive Gateway port 8790
+npm run mock:bayarcash                              # terminal lain: mock Bayarcash API v3 port 8791
 npm run dev                                         # http://127.0.0.1:8787
 ```
 
@@ -36,19 +37,16 @@ Admin pertama: buka `/setup`, masukkan `SETUP_TOKEN`, nama dan IC. Kata laluan s
 
 ## Ujian
 
-DB mesti baru (padam `.wrangler/state`, jalankan semula langkah DB di atas) sebelum `test:fasa1`.
-
 ```bash
-npm run test:fasa0
-npm run test:fasa1
-node tests/google.test.mjs        # unit: pengesahan Google ID token
+npm test               # reset DB tempatan, mula pelayan + mock, jalankan Fasa 0-9 + pentest (344 ujian)
+npm run test:pentest   # pentest sahaja (perlu data dari ujian fasa)
 ```
+
+`.dev.vars` untuk ujian perlu nilai mock Bayarcash: lihat `docs/DEPLOY.md` bahagian "Ujian tempatan".
 
 ## Deploy
 
-Ikut `docs/06-IPD.md` seksyen 7. Ringkasnya: cipta D1 `etakmir`, jalankan `db/schema.sql` dan `db/seed.sql` di konsol, letak `database_id` dalam `wrangler.toml`, sambung repo ke Workers Builds, tetapkan secrets, deploy Apps Script `gateway/Code.gs`, buka `/setup`, kemudian padam secret `SETUP_TOKEN`.
-
-Spike Bayarcash (Fasa 0.6) hanya aktif dengan variable `SPIKE_BAYARCASH=1` dan `BAYARCASH_ENV=sandbox`. Jangan set di production.
+Langkah penuh untuk bukan IT: `docs/DEPLOY.md`. Manual pengguna: `docs/MANUAL.md`.
 
 ## Status
 

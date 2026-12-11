@@ -2,7 +2,7 @@
 import { json, readJson, bad, forbidden, notFound, HttpError } from '../lib/http.js';
 import { requireAuth } from '../lib/session.js';
 import { auditStmt } from '../lib/audit.js';
-import { nowIso, myYm, myYear, URUS, noFormula, placeholders, rm } from '../lib/util.js';
+import { nowIso, myYm, myYear, URUS, noFormula, placeholders, rm, pageNum } from '../lib/util.js';
 import { generateStmt, autoExemptStmts } from '../lib/dues.js';
 
 const MAX_SEN = 10_000_000; // RM100,000: had kewarasan
@@ -85,7 +85,7 @@ export async function duesMatrix(request, env) {
   const daerah = Number(p.get('daerah_id') || 0);
   const q = (p.get('q') || '').trim().slice(0, 100);
   const tapis = p.get('tapis') || ''; // tunggakan | lunas | menunggu
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const ymNow = myYm();
 
   const where = ['EXISTS (SELECT 1 FROM fee_dues x WHERE x.member_id = m.id AND x.tahun = ?)'];

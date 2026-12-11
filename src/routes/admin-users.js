@@ -2,7 +2,7 @@
 import { json, readJson, bad, notFound, HttpError } from '../lib/http.js';
 import { randomCode, sha256Hex } from '../lib/crypto.js';
 import { requireAuth } from '../lib/session.js';
-import { nowIso, addMinutes, maskIc, ROLES } from '../lib/util.js';
+import { nowIso, addMinutes, maskIc, ROLES, pageNum } from '../lib/util.js';
 import { auditStmt } from '../lib/audit.js';
 
 const ADMIN = ['admin'];
@@ -19,7 +19,7 @@ export async function listUsers(request, env) {
   const q = (p.get('q') || '').trim().slice(0, 100);
   const daerah = Number(p.get('daerah_id') || 0);
   const akaun = p.get('akaun') || '';
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const now = nowIso();
 
   const where = [];

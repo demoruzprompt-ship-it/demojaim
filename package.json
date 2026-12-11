@@ -6,8 +6,9 @@
     "dev": "wrangler dev --local --port 8787",
     "db:local": "wrangler d1 execute etakmir --local --file db/schema.sql && wrangler d1 execute etakmir --local --file db/seed.sql",
     "mock:gateway": "node tests/mock-gateway.mjs",
-    "test:fasa0": "node tests/fasa0.test.mjs",
-    "test:fasa1": "node tests/fasa1.test.mjs",
+    "mock:bayarcash": "node tests/mock-bayarcash.mjs",
+    "test": "bash tests/run-all.sh",
+    "test:pentest": "node tests/pentest.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

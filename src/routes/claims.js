@@ -4,7 +4,7 @@
 import { json, readJson, bad, forbidden, notFound, HttpError } from '../lib/http.js';
 import { requireAuth } from '../lib/session.js';
 import { auditStmt } from '../lib/audit.js';
-import { nowIso, noFormula, maskIc, isDate, myToday, myYm, URUS } from '../lib/util.js';
+import { nowIso, noFormula, maskIc, isDate, myToday, myYm, URUS, pageNum } from '../lib/util.js';
 import { nextRef } from '../lib/counters.js';
 import { uploadToDrive, fileInsertStmt, discardDrive } from '../lib/storage.js';
 import { guardStmt, isGuardError } from '../lib/payments.js';
@@ -185,7 +185,7 @@ export async function listClaims(request, env) {
     else { where.push(`c.status IN (${list.map(() => '?').join(',')})`); binds.push(...list); }
   } else if (st && Object.values(ALIRAN).some((a) => a.ke === st || a.dari.includes(st))) { where.push('c.status = ?'); binds.push(st); }
   if (p.get('jenis')) { where.push('c.claim_type_id = ?'); binds.push(Number(p.get('jenis')) || 0); }
-  const page = Math.max(1, Math.min(1000, Number(p.get('page') || 1)));
+  const page = pageNum(p.get('page'), 1000);
   const w = ' WHERE ' + where.join(' AND ');
   const [total, rows] = await env.DB.batch([
     env.DB.prepare(`SELECT COUNT(*) AS n FROM claims c${w}`).bind(...binds),
