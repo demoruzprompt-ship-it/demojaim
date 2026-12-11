@@ -1,4 +1,4 @@
-// S-27 Tetapan Sistem (admin): maklumat persatuan, resit, bank, notis privasi, token Bayarcash, jenis tuntutan.
+// S-27 Tetapan Sistem (admin): storan Google Drive, maklumat persatuan, resit, bank, notis privasi, token Bayarcash, jenis tuntutan.
 import { h, mount, alertBox, busy, toast, badge, field, modal } from '../ui.js';
 import { api } from '../api.js';
 import { rmText } from './kadar-yuran.js';
@@ -40,7 +40,9 @@ export async function renderTetapan(main, ctx) {
         h('span', { class: 'caption' }, `Dokumen: ${x.dokumen_diperlukan || 'belum ditetapkan'}`)),
       h('button', { class: 'btn btn-secondary btn-sm', onclick: () => typeModal(x, loadTypes) }, 'Ubah'))));
   }
-  mount(main, h('h1', {}, 'Tetapan Sistem'), form,
+  const drive = h('section', { class: 'card mt' });
+  renderDrive(drive, new URLSearchParams(location.hash.split('?')[1] || ''));
+  mount(main, h('h1', {}, 'Tetapan Sistem'), drive, form,
     h('section', { class: 'card mt' }, h('div', { class: 'page-head' }, h('h2', {}, 'Jenis tuntutan'), h('button', { class: 'btn btn-primary btn-sm', onclick: () => typeModal(null, loadTypes) }, '+ Jenis baharu')),
       h('p', { class: 'caption' }, 'Jenis yang sudah digunakan tidak boleh dipadam; nyahaktifkan sahaja. Kadar dan syarat ikut keputusan persatuan.'), list));
   loadTypes();
@@ -67,4 +69,46 @@ function typeModal(x, done) {
       catch (e) { alert.show(e.message); }
     }) },
   ] });
+}
+
+// Storan fail: sambung akaun Google persatuan ke Google Drive (OAuth). Token tidak pernah sampai ke pelayar.
+async function renderDrive(box, params) {
+  const alert = alertBox();
+  const hasil = params ? params.get('drive') : null;
+  if (hasil) {
+    if (hasil === 'ok') alert.show('Google Drive berjaya disambung.', 'success');
+    else alert.show(params.get('sebab') || 'Sambungan Google Drive gagal. Cuba lagi.');
+    history.replaceState(null, '', '#/tetapan');
+  }
+  let st;
+  try { st = await api('/drive/status'); } catch (e) { mount(box, h('h2', {}, 'Storan fail (Google Drive)'), h('p', { class: 'caption' }, e.message)); return; }
+  const sambung = h('button', { class: 'btn btn-primary btn-sm' }, st.sumber === 'aplikasi' ? 'Sambung semula' : 'Sambung Google Drive');
+  sambung.onclick = () => busy(sambung, async () => {
+    try { const r = await api('/drive/sambung', { method: 'POST', body: {} }); location.href = r.url; }
+    catch (e) { alert.show(e.message); }
+  });
+  const uji = h('button', { class: 'btn btn-secondary btn-sm' }, 'Uji sambungan');
+  uji.onclick = () => busy(uji, async () => {
+    try { const r = await api('/drive/status?uji=1'); r.uji === 'ok' ? alert.show('Sambungan OK. Folder "e-Takmir Melaka" tersedia.', 'success') : alert.show(r.uji || 'Belum disambung.'); }
+    catch (e) { alert.show(e.message); }
+  });
+  const putus = h('button', { class: 'btn btn-secondary btn-sm' }, 'Putuskan');
+  putus.onclick = () => {
+    if (!confirm('Putuskan Google Drive? Muat naik dan paparan gambar, slip dan lampiran akan berhenti sehingga disambung semula. Fail di Drive tidak dipadam.')) return;
+    busy(putus, async () => {
+      try { await api('/drive/putus', { method: 'POST', body: { sahkan: true } }); toast('Google Drive diputuskan.'); box.replaceChildren(); renderDrive(box); }
+      catch (e) { alert.show(e.message); }
+    });
+  };
+  const status = !st.disediakan ? badge('Belum dikonfigurasi', 'warning')
+    : st.tersambung ? badge(st.sumber === 'aplikasi' ? 'Tersambung' : 'Tersambung (secret)', 'success') : badge('Belum disambung', 'warning');
+  mount(box,
+    h('div', { class: 'page-head' }, h('h2', {}, 'Storan fail (Google Drive)'), status),
+    alert,
+    st.akaun ? h('p', {}, 'Akaun: ', h('strong', {}, st.akaun)) : null,
+    !st.disediakan
+      ? h('p', { class: 'caption' }, 'Secret DRIVE_CLIENT_SECRET belum ditetapkan di Cloudflare. Rujuk panduan pemasangan (DEPLOY.md, Bahagian D).')
+      : h('p', { class: 'caption' }, 'Gambar, slip dan lampiran disimpan dalam folder "e-Takmir Melaka" di Google Drive akaun ini. Guna akaun Google RASMI persatuan, bukan akaun peribadi. Selepas ada fail, akaun tidak boleh ditukar kerana fail lama hanya boleh dibaca oleh akaun yang menyimpannya.'),
+    st.disediakan ? h('p', { class: 'caption' }, 'Redirect URI untuk Google Cloud Console: ', h('code', { style: 'word-break: break-all' }, st.redirect_uri)) : null,
+    st.disediakan ? h('div', { class: 'actions' }, sambung, st.tersambung ? uji : null, st.sumber === 'aplikasi' ? putus : null) : null);
 }

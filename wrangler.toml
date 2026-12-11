@@ -17,8 +17,8 @@ database_name = "etakmir"
 database_id = "00000000-0000-0000-0000-000000000000"
 
 # Rahsia (JANGAN letak di sini; tetapkan di dashboard atau `wrangler secret put`):
-# GATEWAY_URL, GATEWAY_SECRET, BAYARCASH_API_TOKEN, BAYARCASH_API_SECRET_KEY,
-# BAYARCASH_PORTAL_KEY, BAYARCASH_ENV, GOOGLE_CLIENT_ID, SETUP_TOKEN
+# GOOGLE_CLIENT_ID, DRIVE_CLIENT_SECRET, BAYARCASH_API_TOKEN, BAYARCASH_API_SECRET_KEY,
+# BAYARCASH_PORTAL_KEY, BAYARCASH_ENV, SETUP_TOKEN
 
 # Tugas harian 03:17 waktu Malaysia (19:17 UTC): bersihkan sesi/cubaan log masuk lama,
 # semak bayaran online yang tergantung (>24 jam dibatalkan).

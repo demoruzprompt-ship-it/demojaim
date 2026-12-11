@@ -18,6 +18,7 @@ import { createManual, listPayments, getPayment, approvePayment, rejectPayment, 
 import { createComplaint, listComplaints, getComplaint, updateComplaint } from './routes/complaints.js';
 import { createClaim, updateClaim, addAttachment, removeAttachment, listClaims, getClaim, actOnClaim, listClaimTypes, createClaimType, updateClaimType } from './routes/claims.js';
 import { getSettings, putSettings } from './routes/settings.js';
+import { getDriveStatus, startConnect, connectCallback, disconnect } from './routes/drive-connect.js';
 import { semakResit, waReminder } from './routes/addons.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
@@ -111,6 +112,11 @@ const routes = [
   ['POST', new RegExp(`^/api/claims/${UUID}/tindakan$`), (r, e, m) => actOnClaim(r, e, m[1])],
   ['GET', /^\/api\/settings$/, getSettings],
   ['PUT', /^\/api\/settings$/, putSettings],
+  // Storan fail: sambung Google Drive (OAuth, Cloud Console)
+  ['GET', /^\/api\/drive\/status$/, getDriveStatus],
+  ['POST', /^\/api\/drive\/sambung$/, startConnect],
+  ['GET', /^\/api\/drive\/callback$/, connectCallback],
+  ['POST', /^\/api\/drive\/putus$/, disconnect],
 
   // Fasa 8: Laporan, audit log (F-13, F-15)
   ['GET', /^\/api\/reports$/, listReports],
@@ -121,7 +127,7 @@ const routes = [
   ['POST', /^\/api\/public\/semak-resit$/, semakResit],
   ['POST', new RegExp(`^/api/members/${UUID}/peringatan-wa$`), (r, e, m) => waReminder(r, e, m[1])],
 
-  // Fail (melalui Drive Gateway)
+  // Fail (Google Drive API)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
   ['GET', new RegExp(`^/api/files/${UUID}$`), async (r, e, m) => downloadFile(r, e, await requireAuth(r, e), filesAuthz, m[1])],
 

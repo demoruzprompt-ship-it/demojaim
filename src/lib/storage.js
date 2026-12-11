@@ -1,4 +1,4 @@
-// Simpan fail ke Drive (melalui gateway) dan sediakan kenyataan INSERT files. Dikongsi /api/files, slip, lampiran.
+// Simpan fail ke Google Drive (Drive API) dan sediakan kenyataan INSERT files. Dikongsi /api/files, slip, lampiran.
 import { bad, HttpError } from './http.js';
 import { fromB64 } from './crypto.js';
 import { nowIso } from './util.js';

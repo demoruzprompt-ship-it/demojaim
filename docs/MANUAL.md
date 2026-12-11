@@ -85,6 +85,7 @@ Dashboard memaparkan bilangan bayaran menunggu kelulusan, kutipan tahun/bulan in
 | Kadar yuran & jana jadual | **Kadar Yuran** |
 | Import bayaran lama | **Import Bayaran Lama** |
 | Kecualikan bulan yuran | **Jadual Yuran** > pilih guru > Kecualikan (wajib catatan) |
+| Sambung / uji / putus storan fail Google Drive | **Tetapan** > Storan fail |
 | Maklumat persatuan, akaun bank, nota resit, versi notis privasi, token Bayarcash, add-on | **Tetapan** |
 | Jenis tuntutan (kadar, had, syarat, dokumen) | **Tetapan** > Jenis tuntutan |
 | Semak aktiviti | **Audit Log** |
@@ -93,6 +94,8 @@ Dashboard memaparkan bilangan bayaran menunggu kelulusan, kutipan tahun/bulan in
 Admin boleh **membaca** tuntutan tetapi tidak meluluskan apa-apa peringkat.
 
 Tukar role: role lama tamat serta-merta (pengguna perlu log masuk semula). Admin terakhir tidak boleh diturunkan.
+
+**Storan fail (Google Drive).** Semua gambar, slip dan lampiran disimpan dalam folder `e-Takmir Melaka` di Google Drive akaun persatuan. Jika muncul mesej "Storan fail belum disambung atau kebenaran telah ditarik balik", buka **Tetapan > Storan fail > Sambung semula** dan log masuk dengan **akaun Google persatuan yang sama**. Akaun lain akan ditolak kerana ia tidak boleh membaca fail lama. Jangan ubah nama, kongsi, pindah atau padam folder itu di Drive. Jika terbuang ke Trash, pulihkan (Restore) dari Trash Drive dahulu, kemudian tekan **Uji sambungan**.
 
 ---
 

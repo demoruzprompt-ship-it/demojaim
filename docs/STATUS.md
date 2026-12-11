@@ -19,8 +19,9 @@ Petunjuk: ✅ siap dan diuji tempatan · ⏳ kod siap, perlu akaun/credential se
 | Fasa 7 Tuntutan & Tetapan | 45 | ✅ |
 | Fasa 8 Laporan, dashboard, audit, cron | 28 | ✅ |
 | Fasa 9 Add-on semak resit & WhatsApp | 14 | ✅ |
+| Storan Google Drive (OAuth, mock Google) | 34 | ✅ |
 | Pentest automatik (Fasa 10.2) | 38 | ✅ |
-| **Jumlah** | **344** | ✅ |
+| **Jumlah** | **378** | ✅ |
 
 Ujian pelayar (Playwright, desktop + Pixel 7): aliran guru bayar slip > bendahari lulus > resit PDF; bayaran online mock > kembali > berjaya; tuntutan guru hantar > SU semak; eksport Excel/PDF; semak resit awam; tiada ralat konsol, tiada skrol mendatar.
 
@@ -30,7 +31,7 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
 
 | Fasa | Status | Nota |
 |------|--------|------|
-| 0 Setup | ✅ / ⏳ | Apps Script gateway diuji melalui mock; perlu deploy pada akaun Google persatuan. |
+| 0 Setup | ✅ / ⏳ | Storan fail guna Google Drive API (Cloud Console), bukan Apps Script. Diuji melalui mock Google; belum diuji dengan akaun Google sebenar. |
 | 1 Auth | ✅ / ⏳ | PBKDF2 100k iterasi: ukur CPU sebenar di Workers. Google Sign-In perlu Client ID sebenar. |
 | 2 Guru | ✅ | Senarai, profil, gambar, import (pratonton, ralat per baris, formula dineutralkan). |
 | 3 Yuran | ✅ | Kadar, jana idempotent, matriks, Yuran Saya, pengecualian, import bayaran lama. |
@@ -56,6 +57,13 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
 10. **Kutipan** = bayaran Diluluskan ikut tarikh bayar, termasuk import rekod lama.
 11. **Cron harian** 03:17 waktu Malaysia: padam sesi tamat dan cubaan log masuk lama, semak bayaran online tergantung (>24 jam dibatalkan). Pembersihan audit log >2 tahun (BSD s.8) **belum** diautomasikan; tunggu dasar persatuan.
 12. **Notis privasi** ialah DRAF dan perlu diluluskan persatuan.
+13. **Storan fail: Apps Script diganti dengan Google Drive API** (permintaan pemilik projek: semua konfigurasi Google melalui Cloud Console). Ini menyimpang daripada IPD 0.4 / TRD s.2 yang menyebut Apps Script. Reka bentuk:
+    - Admin tekan **Tetapan > Sambung Google Drive** sekali dengan akaun Google persatuan. Scope `drive.file` sahaja: aplikasi hanya nampak fail/folder yang ia cipta, bukan seluruh Drive.
+    - Refresh token disulitkan AES-GCM dalam jadual `settings` (kunci diterbitkan daripada secret `DRIVE_CLIENT_SECRET`). Salinan D1 sahaja tidak cukup untuk guna token. Token tidak pernah dihantar ke pelayar.
+    - Callback OAuth dilindungi state bertandatangan HMAC + cookie nonce (10 minit) + semakan admin aktif.
+    - Tukar ke akaun Google lain dihalang jika fail sudah wujud (fail lama hanya boleh dibaca akaun asal).
+    - "Padam" fail = pindah ke folder `_arkib` (sama seperti reka bentuk gateway asal).
+    - Kunci `settings` baharu: `drive_token_enc`, `drive_akaun`, `drive_folders` (tiada perubahan skema). Secret baharu `DRIVE_CLIENT_SECRET`; `GATEWAY_URL`/`GATEWAY_SECRET` tidak lagi digunakan.
 
 ## Perlu tindakan/keputusan client
 
@@ -63,5 +71,5 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
 - Kadar yuran 2020-2027 dan peraturan bayaran tahunan.
 - Senarai guru (Excel) dan rekod bayaran lama.
 - Teks notis privasi, tempoh simpanan data, pegawai perlindungan data.
-- Akaun Bayarcash merchant persatuan, akaun Google persatuan, domain.
+- Akaun Bayarcash merchant persatuan, akaun Google persatuan (pemilik projek Cloud Console dan Drive), domain.
 - Sama ada F-18/F-19 (add-on) diterima atau dimatikan.

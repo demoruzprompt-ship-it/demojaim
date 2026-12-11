@@ -1,4 +1,4 @@
-// /api/files: muat naik dan muat turun melalui Drive Gateway. Pautan Drive tidak pernah didedahkan.
+// /api/files: muat naik dan muat turun melalui Google Drive API. Pautan Drive tidak pernah didedahkan.
 import { json, readJson, bad, notFound } from '../lib/http.js';
 import { fromB64 } from '../lib/crypto.js';
 import { FILE_RULES, JENIS_KAITAN, sniffMime, EXT } from '../lib/filecheck.js';

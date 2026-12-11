@@ -3,7 +3,7 @@
 Untuk: pemilik projek (bukan IT). Ikut susunan. Setiap langkah buat sekali sahaja kecuali dinyatakan.
 Anggaran masa: 2 hingga 3 jam (tidak termasuk menunggu kelulusan Bayarcash).
 
-> Peraturan rahsia: nilai secret (token, kunci, kata laluan) hanya ditaip di dashboard Cloudflare, Apps Script atau pengurus kata laluan. Jangan tampal dalam chat, WhatsApp, email atau repo GitHub.
+> Peraturan rahsia: nilai secret (token, kunci, kata laluan) hanya ditaip di dashboard Cloudflare, Google Cloud Console atau pengurus kata laluan. Jangan tampal dalam chat, WhatsApp, email atau repo GitHub.
 
 Nama menu di dashboard Cloudflare/Google/Bayarcash kerap berubah. Jika label tidak sama, cari menu yang paling hampir; konsepnya sama.
 
@@ -13,7 +13,7 @@ Nama menu di dashboard Cloudflare/Google/Bayarcash kerap berubah. Jika label tid
 
 | # | Akaun | Siapa pemilik | Nota |
 |---|-------|---------------|------|
-| A1 | Google (Gmail) persatuan, cth `etakmir.pgtm@gmail.com` | Persatuan | Untuk Drive (fail), Apps Script, Google Sign-In. Aktifkan 2FA. |
+| A1 | Google (Gmail) persatuan, cth `etakmir.pgtm@gmail.com` | Persatuan | Pemilik projek Google Cloud, Drive (fail) dan Google Sign-In. Aktifkan 2FA. Jangan guna Gmail peribadi AJK. |
 | A2 | Cloudflare | Persatuan (AnnurPro sebagai ahli/admin sementara) | Pelan percuma mencukupi. Daftar guna email A1. |
 | A3 | GitHub | AnnurPro atau persatuan | Repo **private** `etakmir-melaka`. |
 | A4 | Bayarcash merchant | Persatuan (nama & akaun bank persatuan) | Mohon awal; kelulusan KYC ambil masa. Minta akses sandbox dahulu. |
@@ -45,27 +45,34 @@ Simpan semua kata laluan dalam pengurus kata laluan (Bitwarden/1Password), bukan
 
 ---
 
-## Bahagian D: Drive Gateway (Apps Script)
+## Bahagian D: Google Cloud Console (projek, Drive API, skrin persetujuan)
 
-1. Log masuk Google akaun persatuan (A1). Buka https://script.google.com > **New project**. Nama: `e-Takmir Drive Gateway`.
-2. Padam kod asal, tampal seluruh isi `gateway/Code.gs`, Save.
-3. Jana rahsia rawak panjang (min 32 aksara). Cara mudah: dalam pengurus kata laluan, jana kata laluan 48 aksara tanpa simbol. Simpan sebagai "GATEWAY_SECRET".
-4. **Project Settings** (ikon gear) > **Script Properties** > Add: `GATEWAY_SECRET` = (rahsia tadi).
-5. Kembali ke editor, pilih fungsi `setupFolders` > **Run** > benarkan akses Drive. Folder `e-Takmir Melaka/{gambar,slip,tuntutan,aduan,_arkib}` akan dicipta. **Jangan kongsi folder ini kepada sesiapa.**
-6. **Deploy** > **New deployment** > jenis **Web app** > Execute as: **Me** > Who has access: **Anyone** > Deploy. Salin URL yang berakhir `/exec`.
-   - "Anyone" diperlukan supaya Worker boleh memanggilnya; skrip menolak semua permintaan tanpa `GATEWAY_SECRET` yang betul.
-7. Jika kod Apps Script diubah kemudian: **Deploy** > **Manage deployments** > edit > Version: New version. (URL kekal sama.)
+Semua bahagian Google dibuat di Cloud Console sahaja. Tiada Apps Script. Satu OAuth client digunakan untuk dua perkara: log masuk Google (guru/AJK) dan simpanan fail dalam Google Drive persatuan.
+
+1. Buka https://console.cloud.google.com dengan akaun Google persatuan (A1). Cipta projek baharu: `e-Takmir`. Tiada kad kredit diperlukan; Drive API percuma.
+2. **APIs & Services** > **Library** > cari **Google Drive API** > **Enable**.
+3. Skrin persetujuan OAuth. Di konsol baharu menu ini bernama **Google Auth Platform** (dahulu "OAuth consent screen"):
+   - **Branding**: nama app `e-Takmir Melaka`, email sokongan dan email pembangun = email persatuan. Jangan muat naik logo (logo mencetuskan semakan Google).
+   - **Audience**: User type **External**.
+   - **Data Access** > **Add or remove scopes**: tanda `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` dan `.../auth/drive.file` ("See, edit, create, and delete only the specific Google Drive files you use with this app"). **Jangan** pilih scope `drive` penuh.
+   - **Audience** > **Publish app** (status **In production**). Penting: jika kekal "Testing", Google tamatkan kebenaran Drive selepas 7 hari dan muat naik fail berhenti.
+4. Scope `drive.file` dikelaskan Google sebagai tidak sensitif, jadi app tidak perlu melalui proses verifikasi penuh. (Ini ikut dokumentasi Google semasa ditulis; jika skrin menunjukkan amaran verifikasi lain, berhenti dan rujuk pembangun.)
 
 ---
 
-## Bahagian E: Google Sign-In (pilihan tetapi disyorkan)
+## Bahagian E: Google Cloud Console (OAuth client)
 
-1. https://console.cloud.google.com dengan akaun A1 > cipta projek `e-Takmir`.
-2. **APIs & Services** > **OAuth consent screen**: User type **External**, nama app "e-Takmir Melaka", email sokongan persatuan. Scope: hanya `openid`, `email`, `profile` (tiada scope sensitif, jadi tiada semakan Google). **Publish app** (In production).
-3. **Credentials** > **Create credentials** > **OAuth client ID** > Web application.
-   - Authorized JavaScript origins: `https://etakmir-melaka.<akaun>.workers.dev` dan domain sebenar (Bahagian I) jika ada.
-   - Redirect URI: tidak perlu.
-4. Salin **Client ID** (`xxxx.apps.googleusercontent.com`). Ini bukan rahsia, tetapi tetap letak sebagai secret supaya mudah ditukar.
+1. **Google Auth Platform** > **Clients** (atau **APIs & Services** > **Credentials**) > **Create client** > jenis **Web application**. Nama: `e-Takmir Web`.
+2. **Authorized JavaScript origins** (untuk butang log masuk Google):
+   - `https://etakmir-melaka.<akaun>.workers.dev`
+   - domain sebenar jika ada (Bahagian I), cth `https://etakmir.pgtm.my`
+3. **Authorized redirect URIs** (untuk sambungan Google Drive), tepat seperti ini:
+   - `https://etakmir-melaka.<akaun>.workers.dev/api/drive/callback`
+   - `https://<domain sebenar>/api/drive/callback` jika ada
+   Alamat tepat juga dipaparkan dalam sistem di **Tetapan > Storan fail** selepas deploy; salin dari situ jika ragu.
+4. **Create**. Salin dua nilai **serta-merta** ke pengurus kata laluan:
+   - **Client ID** (`xxxx.apps.googleusercontent.com`): bukan rahsia.
+   - **Client secret**: RAHSIA. Konsol Google mungkin hanya memaparkannya sekali. Jika terlepas, buka client itu > **Add secret** untuk jana yang baharu.
 
 ---
 
@@ -87,16 +94,15 @@ Worker > **Settings** > **Variables and Secrets** > **Add** (jenis **Secret**, k
 
 | Nama | Nilai | Dari |
 |------|-------|------|
-| `GATEWAY_URL` | URL `/exec` | D6 |
-| `GATEWAY_SECRET` | rahsia 48 aksara (SAMA dengan Script Properties) | D3 |
 | `GOOGLE_CLIENT_ID` | `xxxx.apps.googleusercontent.com` | E4 |
+| `DRIVE_CLIENT_SECRET` | Client secret OAuth client yang sama | E4 |
 | `BAYARCASH_ENV` | `sandbox` (tukar ke `production` semasa go-live) | |
 | `BAYARCASH_API_TOKEN` | token | F1 |
 | `BAYARCASH_API_SECRET_KEY` | secret key | F1 |
 | `BAYARCASH_PORTAL_KEY` | portal key | F1 |
 | `SETUP_TOKEN` | rentetan rawak 32+ aksara, sekali guna | jana sendiri |
 
-**Jangan** tetapkan `BAYARCASH_MOCK_URL` di Cloudflare (untuk ujian tempatan sahaja).
+**Jangan** tetapkan `BAYARCASH_MOCK_URL`, `DRIVE_MOCK_URL` atau `DRIVE_REFRESH_TOKEN` di Cloudflare (untuk ujian tempatan sahaja).
 Selepas tambah secrets, Worker deploy semula secara automatik.
 
 ---
@@ -106,9 +112,12 @@ Selepas tambah secrets, Worker deploy semula secara automatik.
 1. Buka `https://<domain>/setup`. Masukkan `SETUP_TOKEN`, nama penuh dan No. IC admin. Kata laluan sementara dipaparkan **sekali**; salin.
 2. **Padam secret `SETUP_TOKEN`** di Cloudflare. (Halaman `/setup` juga terkunci automatik selepas admin wujud.)
 3. Log masuk sebagai admin, tukar kata laluan, terima notis privasi.
-4. **Tetapan** (S-27): isi nama persatuan, no. pendaftaran ROS, alamat, **maklumat akaun bank** (untuk guru yang bayar melalui slip), nota resit, tarikh tamat token Bayarcash. Hidup/matikan add-on semak resit awam dan WhatsApp.
-5. **Jenis tuntutan**: kemas kini kadar, had, syarat dan dokumen setiap jenis apabila persatuan maklum. Jenis baharu boleh ditambah tanpa ubah kod.
-6. Notis privasi dalam sistem masih **DRAF** (`public/js/views/privasi.js`). Dapatkan kelulusan persatuan; jika teks diubah, naikkan **Versi notis privasi** di Tetapan supaya semua pengguna bersetuju semula.
+4. **Tetapan > Storan fail (Google Drive)** > **Sambung Google Drive**. Google akan minta log masuk: pilih **akaun Google persatuan (A1)**, bukan akaun peribadi. Tanda kotak kebenaran Google Drive, kemudian **Continue**. Sistem kembali ke Tetapan dengan mesej "berjaya disambung" dan mencipta folder `e-Takmir Melaka/{gambar,slip,tuntutan,aduan,_arkib}` dalam Drive akaun itu. Tekan **Uji sambungan**. **Jangan kongsi folder ini kepada sesiapa.**
+   - Jika Google papar "Google hasn't verified this app": semak D3 dan D4 (app mesti In production, scope hanya yang disenaraikan).
+   - Jika ralat `redirect_uri_mismatch`: alamat di E3 tidak sama dengan yang dipaparkan di Tetapan. Betulkan di Cloud Console, tunggu beberapa minit, cuba lagi.
+5. **Tetapan** (S-27): isi nama persatuan, no. pendaftaran ROS, alamat, **maklumat akaun bank** (untuk guru yang bayar melalui slip), nota resit, tarikh tamat token Bayarcash. Hidup/matikan add-on semak resit awam dan WhatsApp.
+6. **Jenis tuntutan**: kemas kini kadar, had, syarat dan dokumen setiap jenis apabila persatuan maklum. Jenis baharu boleh ditambah tanpa ubah kod.
+7. Notis privasi dalam sistem masih **DRAF** (`public/js/views/privasi.js`). Dapatkan kelulusan persatuan; jika teks diubah, naikkan **Versi notis privasi** di Tetapan supaya semua pengguna bersetuju semula.
 
 ---
 
@@ -116,7 +125,7 @@ Selepas tambah secrets, Worker deploy semula secara automatik.
 
 1. Domain mesti diurus DNS oleh Cloudflare (tukar nameserver di pendaftar domain).
 2. Worker > **Settings** > **Domains & Routes** > **Add** > Custom domain > `etakmir.<domain>`.
-3. Tambah domain ini dalam Google OAuth (E3) dan Bayarcash (F3).
+3. Tambah domain ini dalam Google OAuth client (E2 dan E3) dan Bayarcash (F3). Sambungan Drive sedia ada kekal; tekan Tetapan > Storan fail > Uji sambungan untuk pastikan.
 
 ---
 
@@ -138,7 +147,8 @@ Tanda setiap satu:
 
 - [ ] Log masuk IC + kata laluan (admin, YDP, SU, bendahari, 1 guru)
 - [ ] Log masuk Google (pautkan Gmail di Akaun Saya dahulu)
-- [ ] Muat naik gambar profil (semak fail muncul dalam folder Drive `gambar`)
+- [ ] Tetapan > Storan fail: status Tersambung, akaun persatuan, Uji sambungan OK
+- [ ] Muat naik gambar profil (semak fail muncul dalam folder Drive `e-Takmir Melaka/gambar`)
 - [ ] Guru bayar 1 bulan melalui slip; bendahari lulus; resit PDF dijana
 - [ ] Bayar RM1 di **sandbox** Bayarcash; status bertukar Diluluskan; resit dijana
 - [ ] Tukar `BAYARCASH_ENV` ke `production` (dan kunci production), bayar **RM1 sebenar**, semak masuk akaun bank persatuan
@@ -160,7 +170,8 @@ Tanda setiap satu:
 | Setiap bulan | Eksport D1 sebagai backup: D1 > database > (menu) Export, atau `npx wrangler d1 export etakmir --remote --output backup-YYYYMMDD.sql`. Simpan di Drive persatuan (folder berasingan, tidak dikongsi). |
 | Setiap tahun | Semak kadar yuran tahun baharu (S-17) dan jana jadual. Tambah tahun dalam `fee_rates` jika melebihi 2027 (perlu pembangun). |
 | Tukar AJK | Admin tukar role di S-26. Role lama hilang serta-merta (sesi ditamatkan). |
-| Jika kebocoran disyaki | Tukar `GATEWAY_SECRET` (di Apps Script DAN Cloudflare serentak), jana semula token Bayarcash, minta semua pengguna log keluar semua peranti. Rujuk prosedur makluman PDPA persatuan. |
+| Drive terputus (mesej "Storan fail belum disambung atau kebenaran telah ditarik balik") | Admin: Tetapan > Storan fail > Sambung semula dengan akaun persatuan yang sama. Punca biasa: akses app dibuang di myaccount.google.com, kata laluan akaun Google persatuan ditukar, atau app masih status Testing. |
+| Jika kebocoran disyaki | Cloud Console: OAuth client > Add secret, kemas kini `DRIVE_CLIENT_SECRET` di Cloudflare, padam secret lama, Sambung semula Drive di Tetapan; jana semula token Bayarcash, minta semua pengguna log keluar semua peranti. Rujuk prosedur makluman PDPA persatuan. |
 
 ---
 
@@ -170,6 +181,7 @@ Tanda setiap satu:
 npm install
 # .dev.vars (tidak di-commit) untuk ujian: BAYARCASH_ENV=mock, BAYARCASH_MOCK_URL=http://127.0.0.1:8791/v3/,
 # BAYARCASH_API_TOKEN=mock-token, BAYARCASH_API_SECRET_KEY=<apa-apa>, BAYARCASH_PORTAL_KEY=<apa-apa>,
-# GATEWAY_URL=http://127.0.0.1:8790/macros/s/MOCK/exec, GATEWAY_SECRET=<sama dengan mock>, SETUP_TOKEN=<apa-apa>
-npm test        # reset DB tempatan, mula pelayan + mock, jalankan Fasa 0-9 dan pentest
+# DRIVE_MOCK_URL=http://127.0.0.1:8790, DRIVE_CLIENT_SECRET=<sama dengan tests/mock-google.mjs>,
+# DRIVE_REFRESH_TOKEN=<token statik mock>, GOOGLE_CLIENT_ID=<apa-apa>, SETUP_TOKEN=<apa-apa>
+npm test        # reset DB, mula pelayan + mock Google + mock Bayarcash, jalankan Fasa 0-9, Drive dan pentest
 ```
