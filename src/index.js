@@ -1,27 +1,55 @@
 // e-Takmir Melaka: Worker utama (API + static assets).
-import { json, errorResponse, notFound, forbidden, HttpError } from './lib/http.js';
+import { errorResponse, notFound, HttpError } from './lib/http.js';
 import { withSecurityHeaders } from './lib/security.js';
-import { safeEqual } from './lib/crypto.js';
-import { clientIp } from './lib/util.js';
+import { requireAuth } from './lib/session.js';
 import { health } from './routes/health.js';
 import { uploadFile, downloadFile } from './routes/files.js';
+import { filesAuthz } from './routes/files-authz.js';
 import { spikeCreate, spikeCallback, spikeReturn, spikeQuery } from './routes/spike-bayarcash.js';
+import { setupAdmin, usersExist } from './routes/setup.js';
+import { config, login, loginGoogle, activate, logout, me, consent } from './routes/auth.js';
+import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
+import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './routes/admin-users.js';
+import { listDaerah, dashboard } from './routes/misc.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
 const EXTERNAL_POST = new Set(['/api/spike/bayarcash/callback', '/api/gateway/callback']);
-
-// FASA 0 SAHAJA: /api/files dikawal dengan X-Setup-Token. Diganti dengan sesi + role dalam Fasa 1.
-function fasa0Principal(request, env) {
-  const t = request.headers.get('X-Setup-Token') || '';
-  if (!env.SETUP_TOKEN || !safeEqual(t, env.SETUP_TOKEN)) throw forbidden();
-  return { user_id: null, role: 'sistem', ip: clientIp(request) };
-}
-const fasa0Authz = { canUpload: async () => {}, canRead: async () => {} };
+const UUID = '([0-9a-f-]{36})';
 
 const routes = [
-  ['GET', /^\/api\/health$/, (req, env) => health(req, env)],
-  ['POST', /^\/api\/files$/, (req, env) => uploadFile(req, env, fasa0Principal(req, env), fasa0Authz)],
-  ['GET', /^\/api\/files\/([0-9a-f-]{36})$/, (req, env, m) => downloadFile(req, env, fasa0Principal(req, env), fasa0Authz, m[1])],
+  ['GET', /^\/api\/health$/, health],
+  ['GET', /^\/api\/config$/, config],
+  ['POST', /^\/api\/setup$/, setupAdmin],
+
+  // Auth (F-01, F-02, F-16)
+  ['POST', /^\/api\/auth\/login$/, login],
+  ['POST', /^\/api\/auth\/google$/, loginGoogle],
+  ['POST', /^\/api\/auth\/activate$/, activate],
+  ['POST', /^\/api\/auth\/logout$/, logout],
+  ['GET', /^\/api\/me$/, me],
+  ['POST', /^\/api\/consent$/, consent],
+
+  // S-29 Akaun Saya
+  ['POST', /^\/api\/account\/password$/, changePassword],
+  ['POST', /^\/api\/account\/google\/link$/, linkGoogle],
+  ['POST', /^\/api\/account\/google\/unlink$/, unlinkGoogle],
+  ['POST', /^\/api\/account\/logout-all$/, logoutAll],
+
+  // S-26 Urus Pengguna (admin)
+  ['GET', /^\/api\/admin\/users$/, listUsers],
+  ['GET', /^\/api\/admin\/users\/lain$/, listOtherUsers],
+  ['POST', /^\/api\/admin\/activation-codes$/, generateCodes],
+  ['POST', new RegExp(`^/api/admin/users/${UUID}/role$`), (r, e, m) => setRole(r, e, m[1])],
+  ['POST', new RegExp(`^/api/admin/users/${UUID}/aktif$`), (r, e, m) => setActive(r, e, m[1])],
+
+  ['GET', /^\/api\/daerah$/, listDaerah],
+  ['GET', /^\/api\/dashboard$/, dashboard],
+
+  // Fail (melalui Drive Gateway)
+  ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
+  ['GET', new RegExp(`^/api/files/${UUID}$`), async (r, e, m) => downloadFile(r, e, await requireAuth(r, e), filesAuthz, m[1])],
+
+  // Spike Bayarcash Fasa 0 (tertutup kecuali SPIKE_BAYARCASH=1 dan sandbox)
   ['POST', /^\/api\/spike\/bayarcash\/create$/, spikeCreate],
   ['POST', /^\/api\/spike\/bayarcash\/callback$/, spikeCallback],
   ['GET', /^\/api\/spike\/bayarcash\/return$/, spikeReturn],
@@ -48,6 +76,14 @@ async function handleApi(request, env, url) {
   throw notFound('Laluan API tidak wujud.');
 }
 
+async function handleSetupPage(request, env, url) {
+  if (request.method !== 'GET') return new Response('Kaedah tidak dibenarkan', { status: 405 });
+  if (!env.SETUP_TOKEN || (await usersExist(env))) {
+    return new Response('Setup telah dikunci.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  }
+  return env.ASSETS.fetch(new Request(new URL('/setup', url), request));
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -60,8 +96,9 @@ export default {
       }
       return withSecurityHeaders(res, { api: true });
     }
-    // Fail statik (PWA).
-    const res = await env.ASSETS.fetch(request);
-    return withSecurityHeaders(res);
+    if (url.pathname === '/setup' || url.pathname === '/setup.html') {
+      return withSecurityHeaders(await handleSetupPage(request, env, url));
+    }
+    return withSecurityHeaders(await env.ASSETS.fetch(request));
   },
 };

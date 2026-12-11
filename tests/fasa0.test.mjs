@@ -33,44 +33,19 @@ console.log('Fasa 0');
 }
 {
   const r = await fetch(`${BASE}/`); const t = await r.text();
-  assert.equal(r.status, 200); assert.match(t, /Hello, e-Takmir Melaka/);
-  assert.match(r.headers.get('content-security-policy') || '', /default-src 'self'/); ok('halaman Hello + header pada fail statik');
+  assert.equal(r.status, 200); assert.match(t, /<title>e-Takmir Melaka<\/title>/); assert.match(t, /id="app"/);
+  assert.match(r.headers.get('content-security-policy') || '', /default-src 'self'/); ok('halaman PWA + header pada fail statik');
   for (const p of ['/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/offline.html']) {
     const x = await fetch(BASE + p); assert.equal(x.status, 200, p);
   }
   ok('manifest, service worker, ikon, offline.html dihidang');
 }
-let pngId, pdfId;
 {
-  const png = png1x1();
-  const r = await up('gambar', png, '../../etc/passwd<x>.png');
-  assert.equal(r.status, 201, JSON.stringify(r.body)); pngId = r.body.file.id;
-  assert.equal(r.body.file.mime, 'image/png'); assert.ok(!JSON.stringify(r.body).includes('drv'), 'tiada ID Drive dalam respons');
-  assert.equal(r.body.file.nama_asal, 'passwdx.png'); ok('upload PNG: 201, nama disanitasi, ID Drive tidak didedahkan');
-  const d = await fetch(`${BASE}/api/files/${pngId}`, { headers: { 'X-Setup-Token': TOKEN } });
-  const buf = Buffer.from(await d.arrayBuffer());
-  assert.equal(d.status, 200); assert.equal(d.headers.get('content-type'), 'image/png'); assert.ok(buf.equals(png)); ok('download PNG: bait sama dengan asal');
-
-  const r2 = await up('slip', pdf, 'slip.pdf');
-  assert.equal(r2.status, 201); pdfId = r2.body.file.id;
-  const d2 = await fetch(`${BASE}/api/files/${pdfId}`, { headers: { 'X-Setup-Token': TOKEN } });
-  assert.ok(Buffer.from(await d2.arrayBuffer()).equals(pdf)); assert.equal(d2.headers.get('content-type'), 'application/pdf'); ok('upload + download PDF');
-  const stats = await (await fetch('http://127.0.0.1:8790/_stats')).json();
-  assert.ok(stats.names.every((n) => /^(gambar|slip)_[0-9a-f-]{36}\.(png|pdf)$/.test(n))); ok('nama fail dalam Drive: <jenis>_<id>.<ext> (tiada nama sebenar)');
-}
-{
-  let r = await up('gambar', exeAsJpg, 'virus.jpg'); assert.equal(r.status, 415); ok('fail .exe dinamakan .jpg ditolak (magic bytes)');
-  r = await up('gambar', pdf, 'bukan-gambar.pdf'); assert.equal(r.status, 415); ok('PDF sebagai gambar ditolak');
-  const big = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(2.5 * 1024 * 1024)]);
-  r = await up('slip', big, 'besar.pdf'); assert.ok([413].includes(r.status), String(r.status)); ok('fail > 2MB ditolak (413)');
-  const ten = Buffer.concat([Buffer.from('%PDF-'), Buffer.alloc(10 * 1024 * 1024)]);
-  r = await up('slip', ten, '10mb.pdf'); assert.equal(r.status, 413); ok('fail 10MB ditolak (413)');
-  r = await up('gambar', png1x1(), 'x.png', { ...H, 'X-Setup-Token': 'salah' }); assert.equal(r.status, 403); ok('tanpa token sah: 403');
-  r = await up('gambar', png1x1(), 'x.png', { ...H, Origin: 'https://jahat.example' }); assert.equal(r.status, 403); ok('Origin asing: 403');
-  const nr = await fetch(`${BASE}/api/files`, { method: 'POST', headers: { Origin: BASE, 'X-Setup-Token': TOKEN, 'Content-Type': 'text/plain' }, body: '{}' });
-  assert.equal(nr.status, 415); ok('Content-Type bukan JSON: 415');
-  const nf = await fetch(`${BASE}/api/files/00000000-0000-0000-0000-000000000000`, { headers: { 'X-Setup-Token': TOKEN } });
-  assert.equal(nf.status, 404); ok('fail tidak wujud: 404');
+  // Sejak Fasa 1, /api/files memerlukan sesi; ujian upload penuh ada dalam fasa1.test.mjs.
+  const r = await up('gambar', png1x1(), 'x.png');
+  assert.equal(r.status, 401); ok('/api/files tanpa sesi: 401 (fail diuji penuh dalam Fasa 1)');
+  const nr = await fetch(`${BASE}/api/files`, { method: 'POST', headers: { ...H, Origin: 'https://jahat.example' }, body: '{}' });
+  assert.equal(nr.status, 403); ok('Origin asing: 403');
 }
 {
   const r = await fetch(`${BASE}/api/spike/bayarcash/create`, { method: 'POST', headers: H, body: '{}' });

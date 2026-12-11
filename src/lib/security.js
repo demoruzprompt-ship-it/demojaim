@@ -4,7 +4,9 @@ const CSP = [
   "default-src 'self'",
   // Google Identity Services (log masuk Google) + cdnjs (jsPDF/SheetJS dengan SRI, fasa kemudian).
   "script-src 'self' https://accounts.google.com/gsi/client https://cdnjs.cloudflare.com",
-  "style-src 'self' https://accounts.google.com/gsi/style",
+  // 'unsafe-inline' untuk STYLE sahaja: skrip Google Sign-In menyuntik gaya inline pada butang.
+  // Skrip kekal ketat (tiada unsafe-inline); data pengguna dipapar dengan textContent.
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
   "img-src 'self' data: blob:",
   "font-src 'self'",
   "connect-src 'self' https://accounts.google.com/gsi/",
