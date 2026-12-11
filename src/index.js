@@ -5,7 +5,7 @@ import { requireAuth } from './lib/session.js';
 import { health } from './routes/health.js';
 import { uploadFile, downloadFile } from './routes/files.js';
 import { filesAuthz } from './routes/files-authz.js';
-import { spikeCreate, spikeCallback, spikeReturn, spikeQuery } from './routes/spike-bayarcash.js';
+import { createOnline, gatewayCallback, gatewayReturn, checkStatus, cancelOnline, listEvents, reprocessEvent } from './routes/gateway.js';
 import { setupAdmin, usersExist } from './routes/setup.js';
 import { config, login, loginGoogle, activate, logout, me, consent } from './routes/auth.js';
 import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
@@ -17,7 +17,7 @@ import { createManual, listPayments, getPayment, approvePayment, rejectPayment, 
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
-const EXTERNAL_POST = new Set(['/api/spike/bayarcash/callback', '/api/gateway/callback']);
+const EXTERNAL_POST = new Set(['/api/gateway/callback']);
 const UUID = '([0-9a-f-]{36})';
 
 const routes = [
@@ -78,15 +78,19 @@ const routes = [
   ['POST', new RegExp(`^/api/payments/${UUID}/tolak$`), (r, e, m) => rejectPayment(r, e, m[1])],
   ['GET', new RegExp(`^/api/payments/${UUID}/resit$`), (r, e, m) => getReceipt(r, e, m[1])],
 
+  // Fasa 5: Bayarcash (F-07)
+  ['POST', /^\/api\/payments\/online$/, createOnline],
+  ['POST', /^\/api\/gateway\/callback$/, gatewayCallback],
+  ['GET', /^\/api\/gateway\/return$/, gatewayReturn],
+  ['POST', new RegExp(`^/api/payments/${UUID}/semak$`), (r, e, m) => checkStatus(r, e, m[1])],
+  ['POST', new RegExp(`^/api/payments/${UUID}/batal$`), (r, e, m) => cancelOnline(r, e, m[1])],
+  ['GET', /^\/api\/gateway\/events$/, listEvents],
+  ['POST', /^\/api\/gateway\/events\/(PY-\d{4}-\d{6})\/proses$/, (r, e, m) => reprocessEvent(r, e, m[1])],
+
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
   ['GET', new RegExp(`^/api/files/${UUID}$`), async (r, e, m) => downloadFile(r, e, await requireAuth(r, e), filesAuthz, m[1])],
 
-  // Spike Bayarcash Fasa 0 (tertutup kecuali SPIKE_BAYARCASH=1 dan sandbox)
-  ['POST', /^\/api\/spike\/bayarcash\/create$/, spikeCreate],
-  ['POST', /^\/api\/spike\/bayarcash\/callback$/, spikeCallback],
-  ['GET', /^\/api\/spike\/bayarcash\/return$/, spikeReturn],
-  ['GET', /^\/api\/spike\/bayarcash\/query$/, spikeQuery],
 ];
 
 function checkOrigin(request, url) {

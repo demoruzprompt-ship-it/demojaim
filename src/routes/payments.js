@@ -6,6 +6,7 @@ import { nowIso, myToday, isDate, noFormula, maskIc, URUS } from '../lib/util.js
 import { nextRef } from '../lib/counters.js';
 import { quoteDues } from './fees.js';
 import { uploadToDrive, fileInsertStmt, discardDrive } from '../lib/storage.js';
+import { bayarcashReady } from '../lib/bayarcash.js';
 import { createPaymentStmts, finalizeStmts, releaseStmts, isGuardError } from '../lib/payments.js';
 
 const conflict = () => new HttpError(409, 'SUDAH_DIPROSES', 'Sebahagian bulan dipilih sudah dibayar atau sedang diproses. Muat semula halaman.');
@@ -150,6 +151,6 @@ export async function publicSettings(request, env) {
   await requireAuth(request, env);
   const r = await env.DB.prepare("SELECT kunci, nilai FROM settings WHERE kunci IN ('nama_persatuan','no_pendaftaran','alamat','maklumat_bank','gateway')").all();
   const st = Object.fromEntries(r.results.map((x) => [x.kunci, x.nilai]));
-  st.online_tersedia = !!(env.BAYARCASH_PORTAL_KEY && env.BAYARCASH_API_TOKEN && env.BAYARCASH_API_SECRET_KEY) || env.BAYARCASH_ENV === 'mock';
+  st.online_tersedia = bayarcashReady(env);
   return json({ ok: true, settings: st });
 }

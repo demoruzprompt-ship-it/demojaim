@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { paymentIntentChecksum, verifyTransactionCallback } from '../src/lib/bayarcash.js';
 
 const sdk = process.argv[2];
+if (!sdk) { console.log('DILANGKAU: beri laluan SDK PHP Bayarcash, cth node tests/checksum.test.mjs ../bayarcash-php-sdk'); process.exit(0); }
 const php = JSON.parse(execFileSync('php', [new URL('./checksum-php.php', import.meta.url).pathname, sdk]).toString());
 const secret = 'rahsia-ujian-123';
 const intent = { portal_key: 'pk', order_number: 'PY-2026-000123', amount: '120.00', payer_name: 'AHMAD BIN ALI', payer_email: 'a@b.com' };

@@ -56,18 +56,43 @@ export function senToAmount(sen) {
   return (Math.round(sen) / 100).toFixed(2);
 }
 
+// Mod 'mock' hanya untuk ujian tempatan: URL mesti localhost supaya tidak boleh tersilap digunakan di production.
+function mockBase(env) {
+  const u = String(env.BAYARCASH_MOCK_URL || '');
+  return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u) ? u : null;
+}
+export function bayarcashReady(env) {
+  if (env.BAYARCASH_ENV === 'mock') return !!mockBase(env) && !!env.BAYARCASH_API_SECRET_KEY;
+  return !!(env.BAYARCASH_PORTAL_KEY && env.BAYARCASH_API_TOKEN && env.BAYARCASH_API_SECRET_KEY);
+}
 function cfg(env) {
+  if (env.BAYARCASH_ENV === 'mock' && mockBase(env)) {
+    return { base: mockBase(env), token: env.BAYARCASH_API_TOKEN || 'mock', secret: env.BAYARCASH_API_SECRET_KEY, portal: env.BAYARCASH_PORTAL_KEY || 'mock', mode: 'mock' };
+  }
   const mode = env.BAYARCASH_ENV === 'production' ? 'production' : 'sandbox';
   return { base: BASE_URL[mode], token: env.BAYARCASH_API_TOKEN, secret: env.BAYARCASH_API_SECRET_KEY, portal: env.BAYARCASH_PORTAL_KEY, mode };
+}
+
+/** Status transaksi sebagai nombor. API boleh pulangkan nombor atau teks; label teks dipetakan secara konservatif. */
+export function txStatus(tx) {
+  const v = tx && tx.status;
+  if (typeof v === 'number') return v;
+  if (/^\d+$/.test(String(v ?? ''))) return Number(v);
+  const map = { new: 0, pending: 1, failed: 2, unsuccessful: 2, success: 3, successful: 3, cancelled: 4, canceled: 4, abandoned: 5 };
+  return map[String(v ?? '').toLowerCase()] ?? -1;
 }
 
 async function bcFetch(env, path, init = {}) {
   const c = cfg(env);
   if (!c.token) throw new Error('BAYARCASH_API_TOKEN belum ditetapkan');
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15000);
   const res = await fetch(c.base + path, {
+    signal: ctl.signal,
     ...init,
     headers: { Accept: 'application/json', Authorization: `Bearer ${c.token}`, ...(init.headers || {}) },
   });
+  clearTimeout(timer);
   const text = await res.text();
   let body;
   try { body = JSON.parse(text); } catch { body = { raw: text.slice(0, 500) }; }
