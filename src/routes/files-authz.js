@@ -3,6 +3,7 @@ import { forbidden, notFound } from '../lib/http.js';
 import { driveDelete } from '../lib/drive.js';
 import { nowIso } from '../lib/util.js';
 import { canReadComplaintFile } from './complaints.js';
+import { canReadClaimFile } from './claims.js';
 
 export const filesAuthz = {
   async canUpload(env, p, { jenis, kaitan_id }) {
@@ -41,6 +42,7 @@ export const filesAuthz = {
       throw notFound('Fail tidak dijumpai.');
     }
     if (await canReadComplaintFile(env, p, f)) return;
+    if (await canReadClaimFile(env, p, f)) return;
     if (this.extraRead && (await this.extraRead(env, p, f))) return;
     throw notFound('Fail tidak dijumpai.');
   },

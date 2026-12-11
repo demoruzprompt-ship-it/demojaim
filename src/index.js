@@ -15,6 +15,8 @@ import { listRates, putRate, generateYear, duesMatrix, myDues, memberDuesApi, ex
 import { importPayments, importTotals } from './routes/import-payments.js';
 import { createManual, listPayments, getPayment, approvePayment, rejectPayment, getReceipt, publicSettings } from './routes/payments.js';
 import { createComplaint, listComplaints, getComplaint, updateComplaint } from './routes/complaints.js';
+import { createClaim, updateClaim, addAttachment, removeAttachment, listClaims, getClaim, actOnClaim, listClaimTypes, createClaimType, updateClaimType } from './routes/claims.js';
+import { getSettings, putSettings } from './routes/settings.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
@@ -93,6 +95,20 @@ const routes = [
   ['GET', /^\/api\/complaints$/, listComplaints],
   ['GET', new RegExp(`^/api/complaints/${UUID}$`), (r, e, m) => getComplaint(r, e, m[1])],
   ['PUT', new RegExp(`^/api/complaints/${UUID}$`), (r, e, m) => updateComplaint(r, e, m[1])],
+
+  // Fasa 7: Tuntutan (F-11) dan Tetapan (S-27)
+  ['GET', /^\/api\/claim-types$/, listClaimTypes],
+  ['POST', /^\/api\/claim-types$/, createClaimType],
+  ['PUT', /^\/api\/claim-types\/(\d+)$/, (r, e, m) => updateClaimType(r, e, m[1])],
+  ['POST', /^\/api\/claims$/, createClaim],
+  ['GET', /^\/api\/claims$/, listClaims],
+  ['GET', new RegExp(`^/api/claims/${UUID}$`), (r, e, m) => getClaim(r, e, m[1])],
+  ['PUT', new RegExp(`^/api/claims/${UUID}$`), (r, e, m) => updateClaim(r, e, m[1])],
+  ['POST', new RegExp(`^/api/claims/${UUID}/lampiran$`), (r, e, m) => addAttachment(r, e, m[1])],
+  ['DELETE', new RegExp(`^/api/claims/${UUID}/lampiran/${UUID}$`), (r, e, m) => removeAttachment(r, e, m[1], m[2])],
+  ['POST', new RegExp(`^/api/claims/${UUID}/tindakan$`), (r, e, m) => actOnClaim(r, e, m[1])],
+  ['GET', /^\/api\/settings$/, getSettings],
+  ['PUT', /^\/api\/settings$/, putSettings],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],

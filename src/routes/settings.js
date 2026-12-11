@@ -1,0 +1,43 @@
+// S-27 Tetapan Sistem (admin): maklumat persatuan, nota resit, maklumat bank, versi notis, tarikh tamat token Bayarcash.
+import { json, readJson, bad } from '../lib/http.js';
+import { requireAuth } from '../lib/session.js';
+import { auditStmt } from '../lib/audit.js';
+import { noFormula, isDate } from '../lib/util.js';
+
+// kunci -> had panjang / pengesah
+const KUNCI = {
+  nama_persatuan: { max: 150, wajib: true },
+  no_pendaftaran: { max: 50 },
+  alamat: { max: 300 },
+  maklumat_bank: { max: 300 },
+  nota_resit: { max: 300 },
+  versi_notis_privasi: { max: 10, wajib: true, re: /^\d+(\.\d+){0,2}$/ },
+  bayarcash_token_tamat: { max: 10, tarikh: true },
+};
+
+export async function getSettings(request, env) {
+  await requireAuth(request, env, ['admin']);
+  const r = await env.DB.prepare(`SELECT kunci, nilai FROM settings WHERE kunci IN (${Object.keys(KUNCI).map(() => '?').join(',')})`).bind(...Object.keys(KUNCI)).all();
+  const st = Object.fromEntries(Object.keys(KUNCI).map((k) => [k, '']));
+  for (const x of r.results) st[x.kunci] = x.nilai ?? '';
+  return json({ ok: true, settings: st });
+}
+
+export async function putSettings(request, env) {
+  const s = await requireAuth(request, env, ['admin']);
+  const b = await readJson(request);
+  const stmts = []; const ubah = [];
+  for (const [k, rule] of Object.entries(KUNCI)) {
+    if (b[k] === undefined) continue;
+    const v = noFormula(b[k]).slice(0, rule.max);
+    if (rule.wajib && !v) throw bad(`Medan ${k} wajib.`);
+    if (v && rule.re && !rule.re.test(v)) throw bad(`Format ${k} tidak sah.`);
+    if (v && rule.tarikh && !isDate(v)) throw bad('Tarikh tidak sah (YYYY-MM-DD).');
+    stmts.push(env.DB.prepare('INSERT INTO settings (kunci, nilai) VALUES (?, ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai').bind(k, v));
+    ubah.push(k);
+  }
+  if (!stmts.length) throw bad('Tiada perubahan.');
+  stmts.push(auditStmt(env, { user_id: s.user_id, tindakan: 'UBAH_TETAPAN', entiti: 'settings', ringkasan: ubah.join(', '), ip: s.ip }));
+  await env.DB.batch(stmts);
+  return json({ ok: true });
+}

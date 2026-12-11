@@ -21,6 +21,8 @@ import { renderBayaran, renderKelulusan } from './views/bayaran.js';
 import { renderResit } from './views/resit.js';
 import { renderStatusBayaran, renderCallback } from './views/gateway.js';
 import { renderAduan } from './views/aduan.js';
+import { renderTuntutan } from './views/tuntutan.js';
+import { renderTetapan } from './views/tetapan.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -31,6 +33,7 @@ const VIEWS = {
   'kadar-yuran': renderKadarYuran, 'jadual-yuran': renderJadualYuran, 'yuran-saya': renderYuranSaya, 'import-bayaran': renderImportBayaran,
   bayar: renderBayar, bayaran: renderBayaran, kelulusan: renderKelulusan, resit: renderResit,
   'status-bayaran': renderStatusBayaran, callback: renderCallback, aduan: renderAduan,
+  tuntutan: renderTuntutan, tetapan: renderTetapan,
 };
 // Halaman tanpa item menu sendiri (dibuka dari pautan). roles: semakan paparan sahaja; server tetap menyemak.
 const ALL_ROLES = ['admin', 'ydp', 'su', 'bendahari', 'guru'];
