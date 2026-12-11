@@ -1,0 +1,21 @@
+# e-Takmir Melaka: Cloudflare Worker (API + static assets PWA)
+name = "etakmir-melaka"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Worker dijalankan dahulu untuk SEMUA permintaan supaya header keselamatan
+# dikenakan pada fail statik juga, dan /setup boleh dikunci.
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "etakmir"
+# Tukar kepada database_id sebenar dari dashboard D1 (bukan rahsia).
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Rahsia (JANGAN letak di sini; tetapkan di dashboard atau `wrangler secret put`):
+# GATEWAY_URL, GATEWAY_SECRET, BAYARCASH_API_TOKEN, BAYARCASH_API_SECRET_KEY,
+# BAYARCASH_PORTAL_KEY, BAYARCASH_ENV, GOOGLE_CLIENT_ID, SETUP_TOKEN
