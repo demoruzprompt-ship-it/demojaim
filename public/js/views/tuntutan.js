@@ -16,7 +16,8 @@ export async function renderTuntutan(main, ctx, params = []) {
   if (params[0]) return renderDetail(main, ctx, params[0]);
   const u = ctx.state.user;
   const staff = STAFF.includes(u.role);
-  const st = { skop: staff ? 'semua' : 'saya', status: staff && u.role !== 'admin' ? 'menunggu' : '', page: 1 };
+  const hq = new URLSearchParams(location.hash.split('?')[1] || '');
+  const st = { skop: staff && hq.get('skop') !== 'saya' ? 'semua' : 'saya', status: staff && u.role !== 'admin' && hq.get('skop') !== 'saya' ? 'menunggu' : '', page: 1 };
   const tbody = h('tbody'); const pager = h('div', { class: 'pager' }); const alert = alertBox();
   const thead = h('thead');
   const status = h('select', { class: 'input', 'aria-label': 'Status' },

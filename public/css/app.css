@@ -260,3 +260,17 @@ details.year summary { cursor: pointer; min-height: var(--tap); display: flex; a
 .type-item { display: flex; justify-content: space-between; gap: var(--s3); align-items: flex-start; }
 .type-item .caption { display: block; }
 .card-sub { border: 1px solid var(--border); border-radius: 8px; padding: var(--s3); }
+
+/* Fasa 8: laporan, audit, dashboard */
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 var(--s4); }
+.stat-link { text-decoration: none; color: inherit; transition: border-color .15s; }
+.stat-link:hover, .stat-link:focus-visible { border-color: var(--primary); }
+.stat-alert { border-left: 4px solid var(--warning); }
+.table td.num, .table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+code { font-size: .85em; background: var(--surface-2, #F1F4F2); padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 600px) {
+  .cards { grid-template-columns: 1fr 1fr; gap: var(--s3); }
+  .card.stat { padding: var(--s3); }
+  .stat-value { font-size: 22px; }
+  .stat-label { font-size: 13px; }
+}

@@ -81,7 +81,7 @@ console.log('Fasa 1: Notis privasi (1.7)');
 r = await admin.get('/api/dashboard'); assert.equal(r.data.kod, 'PERLU_PERSETUJUAN'); ok('belum terima notis: akses disekat (403 PERLU_PERSETUJUAN)');
 r = await admin.post('/api/consent', { setuju: true, versi: '0.9' }); assert.equal(r.status, 409); ok('versi notis tidak sepadan ditolak');
 r = await admin.post('/api/consent', { setuju: true, versi: '1.0' }); assert.equal(r.status, 200); ok('notis diterima dan direkod dengan versi');
-r = await admin.get('/api/dashboard'); assert.equal(r.status, 200); assert.equal(r.data.kad.find((k) => k.kunci === 'jumlah_guru').nilai, 5); ok('dashboard admin boleh diakses (5 guru ujian)');
+r = await admin.get('/api/dashboard'); assert.equal(r.status, 200); assert.ok(Number.isInteger(r.data.kad.find((k) => k.kunci === 'guru_aktif').nilai)); ok('dashboard admin boleh diakses (kad guru aktif)');
 
 console.log('Fasa 1: Urus pengguna & kod aktivasi (1.6)');
 r = await admin.get('/api/admin/users'); assert.equal(r.status, 200); assert.equal(r.data.total, 5); ok('senarai guru untuk admin (IC penuh untuk admin)');

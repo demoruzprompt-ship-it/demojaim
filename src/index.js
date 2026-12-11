@@ -10,7 +10,8 @@ import { setupAdmin, usersExist } from './routes/setup.js';
 import { config, login, loginGoogle, activate, logout, me, consent } from './routes/auth.js';
 import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
 import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './routes/admin-users.js';
-import { listDaerah, dashboard } from './routes/misc.js';
+import { listDaerah } from './routes/misc.js';
+import { listReports, runReport, auditLog, dashboard, runScheduled } from './routes/reports.js';
 import { listRates, putRate, generateYear, duesMatrix, myDues, memberDuesApi, exemptDues, quoteApi } from './routes/fees.js';
 import { importPayments, importTotals } from './routes/import-payments.js';
 import { createManual, listPayments, getPayment, approvePayment, rejectPayment, getReceipt, publicSettings } from './routes/payments.js';
@@ -110,6 +111,11 @@ const routes = [
   ['GET', /^\/api\/settings$/, getSettings],
   ['PUT', /^\/api\/settings$/, putSettings],
 
+  // Fasa 8: Laporan, audit log (F-13, F-15)
+  ['GET', /^\/api\/reports$/, listReports],
+  ['GET', /^\/api\/reports\/([a-z]+)$/, (r, e, m) => runReport(r, e, m[1])],
+  ['GET', /^\/api\/audit$/, auditLog],
+
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
   ['GET', new RegExp(`^/api/files/${UUID}$`), async (r, e, m) => downloadFile(r, e, await requireAuth(r, e), filesAuthz, m[1])],
@@ -160,5 +166,8 @@ export default {
       return withSecurityHeaders(await handleSetupPage(request, env, url));
     }
     return withSecurityHeaders(await env.ASSETS.fetch(request));
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runScheduled(env).catch((e) => console.error('Tugas berjadual gagal', e)));
   },
 };
