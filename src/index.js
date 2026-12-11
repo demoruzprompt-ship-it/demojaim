@@ -14,6 +14,7 @@ import { listDaerah, dashboard } from './routes/misc.js';
 import { listRates, putRate, generateYear, duesMatrix, myDues, memberDuesApi, exemptDues, quoteApi } from './routes/fees.js';
 import { importPayments, importTotals } from './routes/import-payments.js';
 import { createManual, listPayments, getPayment, approvePayment, rejectPayment, getReceipt, publicSettings } from './routes/payments.js';
+import { createComplaint, listComplaints, getComplaint, updateComplaint } from './routes/complaints.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
@@ -86,6 +87,12 @@ const routes = [
   ['POST', new RegExp(`^/api/payments/${UUID}/batal$`), (r, e, m) => cancelOnline(r, e, m[1])],
   ['GET', /^\/api\/gateway\/events$/, listEvents],
   ['POST', /^\/api\/gateway\/events\/(PY-\d{4}-\d{6})\/proses$/, (r, e, m) => reprocessEvent(r, e, m[1])],
+
+  // Fasa 6: Aduan (F-12)
+  ['POST', /^\/api\/complaints$/, createComplaint],
+  ['GET', /^\/api\/complaints$/, listComplaints],
+  ['GET', new RegExp(`^/api/complaints/${UUID}$`), (r, e, m) => getComplaint(r, e, m[1])],
+  ['PUT', new RegExp(`^/api/complaints/${UUID}$`), (r, e, m) => updateComplaint(r, e, m[1])],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
