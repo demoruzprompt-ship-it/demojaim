@@ -13,6 +13,7 @@ import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './
 import { listDaerah, dashboard } from './routes/misc.js';
 import { listRates, putRate, generateYear, duesMatrix, myDues, memberDuesApi, exemptDues, quoteApi } from './routes/fees.js';
 import { importPayments, importTotals } from './routes/import-payments.js';
+import { createManual, listPayments, getPayment, approvePayment, rejectPayment, getReceipt, publicSettings } from './routes/payments.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
@@ -67,6 +68,15 @@ const routes = [
   ['POST', /^\/api\/dues\/quote$/, quoteApi],
   ['POST', /^\/api\/payments\/import$/, importPayments],
   ['GET', /^\/api\/payments\/import-totals$/, importTotals],
+
+  // Fasa 4: Bayaran manual, kelulusan, resit (F-08, F-09)
+  ['GET', /^\/api\/settings\/umum$/, publicSettings],
+  ['POST', /^\/api\/payments\/manual$/, createManual],
+  ['GET', /^\/api\/payments$/, listPayments],
+  ['GET', new RegExp(`^/api/payments/${UUID}$`), (r, e, m) => getPayment(r, e, m[1])],
+  ['POST', new RegExp(`^/api/payments/${UUID}/lulus$`), (r, e, m) => approvePayment(r, e, m[1])],
+  ['POST', new RegExp(`^/api/payments/${UUID}/tolak$`), (r, e, m) => rejectPayment(r, e, m[1])],
+  ['GET', new RegExp(`^/api/payments/${UUID}/resit$`), (r, e, m) => getReceipt(r, e, m[1])],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],

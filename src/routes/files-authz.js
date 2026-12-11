@@ -11,7 +11,9 @@ export const filesAuthz = {
       if (['admin', 'su'].includes(p.role) || p.member_id === kaitan_id) return;
       throw forbidden();
     }
-    throw forbidden('Jenis fail ini belum tersedia.');
+    // Slip dimuat naik bersama bayaran (POST /api/payments/manual), bukan melalui /api/files.
+    if (this.extraUpload && (await this.extraUpload(env, p, { jenis, kaitan_id }))) return;
+    throw forbidden('Jenis fail ini tidak boleh dimuat naik di sini.');
   },
   /** Selepas gambar dimuat naik: pautkan ke members dan arkib fail lama (best effort). */
   async afterUpload(env, p, { id, jenis, kaitan_id }) {
@@ -31,6 +33,13 @@ export const filesAuthz = {
   },
   async canRead(env, p, f) {
     if (f.jenis === 'gambar') return; // gambar: semua pengguna log masuk
-    throw forbidden();
+    if (f.jenis === 'slip') {
+      if (['admin', 'ydp', 'su', 'bendahari'].includes(p.role)) return;
+      const pay = await env.DB.prepare('SELECT member_id FROM payments WHERE id = ?').bind(f.kaitan_id).first();
+      if (pay && p.member_id && pay.member_id === p.member_id) return;
+      throw notFound('Fail tidak dijumpai.');
+    }
+    if (this.extraRead && (await this.extraRead(env, p, f))) return;
+    throw notFound('Fail tidak dijumpai.');
   },
 };

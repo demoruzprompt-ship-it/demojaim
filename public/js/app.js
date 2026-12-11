@@ -16,6 +16,9 @@ import { renderImportGuru } from './views/import-guru.js';
 import { renderKadarYuran } from './views/kadar-yuran.js';
 import { renderJadualYuran, renderYuranSaya } from './views/yuran.js';
 import { renderImportBayaran } from './views/import-bayaran.js';
+import { renderBayar } from './views/bayar.js';
+import { renderBayaran, renderKelulusan } from './views/bayaran.js';
+import { renderResit } from './views/resit.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -24,9 +27,15 @@ const VIEWS = {
   '': renderDashboard, akaun: renderAkaun, pengguna: renderPengguna,
   guru: renderGuru, profil: renderProfil, 'import-guru': renderImportGuru,
   'kadar-yuran': renderKadarYuran, 'jadual-yuran': renderJadualYuran, 'yuran-saya': renderYuranSaya, 'import-bayaran': renderImportBayaran,
+  bayar: renderBayar, bayaran: renderBayaran, kelulusan: renderKelulusan, resit: renderResit,
 };
 // Halaman tanpa item menu sendiri (dibuka dari pautan). roles: semakan paparan sahaja; server tetap menyemak.
-const HIDDEN = {};
+const ALL_ROLES = ['admin', 'ydp', 'su', 'bendahari', 'guru'];
+const HIDDEN = {
+  bayar: { label: 'Bayar Yuran', parent: 'yuran-saya', roles: ALL_ROLES },
+  resit: { label: 'Resit', parent: 'bayaran', roles: ALL_ROLES },
+  'status-bayaran': { label: 'Status Bayaran', parent: 'bayaran', roles: ALL_ROLES },
+};
 
 const ctx = {
   state,
