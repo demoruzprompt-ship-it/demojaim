@@ -14,6 +14,7 @@ export function h(tag, attrs = {}, ...children) {
   return el;
 }
 
+export function mount(el, ...children) { append(el, children); return el; }
 function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;

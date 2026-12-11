@@ -11,11 +11,18 @@ import { renderDashboard } from './views/dashboard.js';
 import { renderAkaun } from './views/akaun.js';
 import { renderPengguna } from './views/pengguna.js';
 import { renderPlaceholder } from './views/placeholder.js';
+import { renderGuru, renderProfil } from './views/guru.js';
+import { renderImportGuru } from './views/import-guru.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
 const PUBLIC = new Set(['log-masuk', 'aktivasi']);
-const VIEWS = { '': renderDashboard, akaun: renderAkaun, pengguna: renderPengguna };
+const VIEWS = {
+  '': renderDashboard, akaun: renderAkaun, pengguna: renderPengguna,
+  guru: renderGuru, profil: renderProfil, 'import-guru': renderImportGuru,
+};
+// Halaman tanpa item menu sendiri (dibuka dari pautan). roles: semakan paparan sahaja; server tetap menyemak.
+const HIDDEN = {};
 
 const ctx = {
   state,
@@ -35,6 +42,10 @@ onAuthProblem((err) => {
 function currentRoute() {
   return (location.hash || '#/').replace(/^#\/?/, '').split('?')[0];
 }
+function splitRoute(route) {
+  const [base, ...rest] = route.split('/');
+  return { base, params: rest.map((x) => decodeURIComponent(x)) };
+}
 
 async function render() {
   const route = currentRoute();
@@ -50,13 +61,18 @@ async function render() {
   if (u.perlu_persetujuan) { if (route !== 'privasi') history.replaceState(null, '', '#/privasi'); return renderPrivasi(root, ctx); }
   if (PUBLIC.has(route) || route === 'privasi' || route === 'tukar-kata-laluan') { history.replaceState(null, '', '#/'); return render(); }
 
-  const item = MENU.find((m) => m.key === route);
-  const main = renderShell(root, u, route, { onLogout: ctx.logout });
+  const { base, params } = splitRoute(route);
+  const item = MENU.find((m) => m.key === base) || HIDDEN[base];
+  const main = renderShell(root, u, item && item.parent !== undefined ? item.parent : base, { onLogout: ctx.logout });
   if (!item) { main.append(h('h1', {}, 'Halaman tidak dijumpai'), h('a', { href: '#/' }, 'Kembali ke Dashboard')); return; }
-  if (!canSee(u, route)) { main.append(h('h1', {}, 'Tiada kebenaran'), h('p', { class: 'muted' }, 'Anda tidak mempunyai kebenaran untuk halaman ini.')); return; }
+  if (!(item.roles ? item.roles.includes(u.role) : canSee(u, base))) { main.append(h('h1', {}, 'Tiada kebenaran'), h('p', { class: 'muted' }, 'Anda tidak mempunyai kebenaran untuk halaman ini.')); return; }
   document.title = `${item.label} · e-Takmir Melaka`;
-  const view = VIEWS[route];
-  if (view) await view(main, ctx); else renderPlaceholder(main, item);
+  const view = VIEWS[base];
+  try {
+    if (view) await view(main, ctx, params); else renderPlaceholder(main, item);
+  } catch (e) {
+    main.append(h('div', { class: 'alert alert-error' }, e.message || 'Ralat memuatkan halaman.'));
+  }
   main.focus({ preventScroll: true });
 }
 

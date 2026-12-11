@@ -41,6 +41,7 @@ export async function uploadFile(request, env, principal, authz) {
     ).bind(id, drive_file_id, jenis, kaitan_jenis, kaitan_id, nama_asal, mime, bytes.length, principal.user_id, nowIso()),
     auditStmt(env, { user_id: principal.user_id, tindakan: 'MUAT_NAIK_FAIL', entiti: 'files', entiti_id: id, ringkasan: `${jenis} ${kaitan_jenis}:${kaitan_id} ${bytes.length}B`, ip: principal.ip }),
   ]);
+  if (authz.afterUpload) await authz.afterUpload(env, principal, { id, jenis, kaitan_jenis, kaitan_id });
   return json({ ok: true, file: { id, jenis, mime, saiz: bytes.length, nama_asal } }, 201);
 }
 

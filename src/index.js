@@ -11,6 +11,7 @@ import { config, login, loginGoogle, activate, logout, me, consent } from './rou
 import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
 import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './routes/admin-users.js';
 import { listDaerah, dashboard } from './routes/misc.js';
+import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
 const EXTERNAL_POST = new Set(['/api/spike/bayarcash/callback', '/api/gateway/callback']);
@@ -44,6 +45,14 @@ const routes = [
 
   ['GET', /^\/api\/daerah$/, listDaerah],
   ['GET', /^\/api\/dashboard$/, dashboard],
+
+  // Fasa 2: Guru (F-03, F-04)
+  ['GET', /^\/api\/members$/, listMembers],
+  ['POST', /^\/api\/members$/, createMember],
+  ['POST', /^\/api\/members\/import$/, importMembers],
+  ['GET', /^\/api\/import-batches$/, listImportBatches],
+  ['GET', new RegExp(`^/api/members/${UUID}$`), (r, e, m) => getMember(r, e, m[1])],
+  ['PUT', new RegExp(`^/api/members/${UUID}$`), (r, e, m) => updateMember(r, e, m[1])],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],
