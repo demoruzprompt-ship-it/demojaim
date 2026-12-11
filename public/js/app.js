@@ -13,6 +13,9 @@ import { renderPengguna } from './views/pengguna.js';
 import { renderPlaceholder } from './views/placeholder.js';
 import { renderGuru, renderProfil } from './views/guru.js';
 import { renderImportGuru } from './views/import-guru.js';
+import { renderKadarYuran } from './views/kadar-yuran.js';
+import { renderJadualYuran, renderYuranSaya } from './views/yuran.js';
+import { renderImportBayaran } from './views/import-bayaran.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -20,6 +23,7 @@ const PUBLIC = new Set(['log-masuk', 'aktivasi']);
 const VIEWS = {
   '': renderDashboard, akaun: renderAkaun, pengguna: renderPengguna,
   guru: renderGuru, profil: renderProfil, 'import-guru': renderImportGuru,
+  'kadar-yuran': renderKadarYuran, 'jadual-yuran': renderJadualYuran, 'yuran-saya': renderYuranSaya, 'import-bayaran': renderImportBayaran,
 };
 // Halaman tanpa item menu sendiri (dibuka dari pautan). roles: semakan paparan sahaja; server tetap menyemak.
 const HIDDEN = {};

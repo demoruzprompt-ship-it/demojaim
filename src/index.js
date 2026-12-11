@@ -11,6 +11,8 @@ import { config, login, loginGoogle, activate, logout, me, consent } from './rou
 import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
 import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './routes/admin-users.js';
 import { listDaerah, dashboard } from './routes/misc.js';
+import { listRates, putRate, generateYear, duesMatrix, myDues, memberDuesApi, exemptDues, quoteApi } from './routes/fees.js';
+import { importPayments, importTotals } from './routes/import-payments.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
@@ -53,6 +55,18 @@ const routes = [
   ['GET', /^\/api\/import-batches$/, listImportBatches],
   ['GET', new RegExp(`^/api/members/${UUID}$`), (r, e, m) => getMember(r, e, m[1])],
   ['PUT', new RegExp(`^/api/members/${UUID}$`), (r, e, m) => updateMember(r, e, m[1])],
+
+  // Fasa 3: Yuran (F-05, F-06, F-10)
+  ['GET', /^\/api\/fee-rates$/, listRates],
+  ['PUT', /^\/api\/fee-rates\/(\d{4})$/, (r, e, m) => putRate(r, e, m[1])],
+  ['POST', /^\/api\/fee-rates\/(\d{4})\/jana$/, (r, e, m) => generateYear(r, e, m[1])],
+  ['GET', /^\/api\/dues\/matrix$/, duesMatrix],
+  ['GET', /^\/api\/dues\/saya$/, myDues],
+  ['GET', new RegExp(`^/api/dues/member/${UUID}$`), (r, e, m) => memberDuesApi(r, e, m[1])],
+  ['POST', /^\/api\/dues\/kecuali$/, exemptDues],
+  ['POST', /^\/api\/dues\/quote$/, quoteApi],
+  ['POST', /^\/api\/payments\/import$/, importPayments],
+  ['GET', /^\/api\/payments\/import-totals$/, importTotals],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],

@@ -9,7 +9,7 @@ function sql(s, y) {
 }
 
 /** Kenyataan jana jadual untuk satu tahun (semua guru, atau satu guru). Tahun mesti ada kadar bulanan. */
-export function generateStmt(env, tahun, kadarBulananSen, memberId = null) {
+export function generateStmt(env, tahun, kadarBulananSen, memberId = null, daerahId = null) {
   const y = Number(tahun);
   if (!Number.isInteger(y) || y < 2020 || y > 2100) throw new Error('tahun tidak sah');
   const q = sql(
@@ -18,11 +18,13 @@ export function generateStmt(env, tahun, kadarBulananSen, memberId = null) {
             substr('89ab', 1 + (abs(random()) % 4), 1) || substr(hex(randomblob(2)),2) || '-' || hex(randomblob(6))),
             m.id, :y, b.value, ?, 'Belum Bayar'
        FROM members m, ${MONTHS} b
-      WHERE ${IN_RANGE} ${memberId ? 'AND m.id = ?' : ''}`,
+      WHERE ${IN_RANGE} ${memberId ? 'AND m.id = ?' : ''} ${daerahId ? 'AND m.daerah_id = ?' : ''}`,
     y
   );
-  const st = env.DB.prepare(q);
-  return memberId ? st.bind(kadarBulananSen, memberId) : st.bind(kadarBulananSen);
+  const binds = [kadarBulananSen];
+  if (memberId) binds.push(memberId);
+  if (daerahId) binds.push(Number(daerahId));
+  return env.DB.prepare(q).bind(...binds);
 }
 
 /** Kecualikan bulan Belum Bayar di luar julat keahlian (AUTO), dan pulihkan AUTO yang kembali dalam julat. */

@@ -223,3 +223,13 @@ textarea.input { min-height: 96px; }
   .sidebar, .topbar, .bottombar, .no-print, .toast-box { display: none !important; }
   .content { padding: 0 !important; margin: 0 !important; }
 }
+.mini-card { display: flex; flex-direction: column; gap: var(--s2); text-decoration: none; color: inherit; margin-bottom: var(--s3); padding: var(--s3); }
+.mini-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.mini-months span { text-align: center; font-size: 11px; border-radius: 3px; padding: 4px 0; border: 1px solid var(--border); }
+details.year { margin-bottom: var(--s3); padding: var(--s3) var(--s4); }
+details.year summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
+.pay-bar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: var(--s3);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 -4px 16px rgba(0,0,0,.08); padding: var(--s3) var(--s4); margin-top: var(--s4); }
+.pay-total { font-size: 22px; }
+@media (max-width: 639px) { .pay-bar { bottom: 64px; } }
+.month { display: flex; flex-direction: column; align-items: center; gap: 2px; }
