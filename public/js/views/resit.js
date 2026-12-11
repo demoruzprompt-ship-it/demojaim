@@ -22,7 +22,7 @@ export async function renderResit(main, ctx, params = []) {
     h('h2', { class: 'receipt-title' }, 'RESIT RASMI'),
     h('dl', { class: 'dl' }, rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
     h('div', { class: 'receipt-total' }, h('span', {}, 'Jumlah'), h('strong', {}, rmText(r.jumlah_sen))),
-    h('p', { class: 'caption' }, `Kod semakan: ${r.kod_semakan}`),
+    h('p', { class: 'caption' }, `Kod semakan: ${r.kod_semakan}`, ctx.config.semak_resit !== false ? ` · Semak di ${location.origin}/#/semak-resit` : ''),
     h('p', { class: 'caption' }, ps.nota_resit || 'Resit ini dijana oleh sistem dan tidak memerlukan tandatangan.'));
 
   const print = h('button', { class: 'btn btn-secondary' }, 'Cetak');
@@ -46,6 +46,7 @@ export async function renderResit(main, ctx, params = []) {
       doc.setFontSize(12); doc.text('Jumlah', 14, y); doc.text(rmText(r.jumlah_sen), 134, y, { align: 'right' }); y += 8;
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
       doc.text(`Kod semakan: ${r.kod_semakan}`, 14, y); y += 4;
+      if (ctx.config.semak_resit !== false) { doc.text(`Semak kesahihan: ${location.origin}/#/semak-resit?kod=${r.kod_semakan}`, 14, y); y += 4; }
       doc.splitTextToSize(ps.nota_resit || 'Resit ini dijana oleh sistem.', 120).forEach((l) => { doc.text(l, 14, y); y += 4; });
       doc.save(`${r.no_resit}.pdf`);
     } catch (e) { toast(e.message, 'error'); }

@@ -13,12 +13,14 @@ const KUNCI = {
   nota_resit: { max: 300 },
   versi_notis_privasi: { max: 10, wajib: true, re: /^\d+(\.\d+){0,2}$/ },
   bayarcash_token_tamat: { max: 10, tarikh: true },
+  addon_semak_resit: { max: 1, re: /^[01]$/, lalai: '1' },
+  addon_whatsapp: { max: 1, re: /^[01]$/, lalai: '1' },
 };
 
 export async function getSettings(request, env) {
   await requireAuth(request, env, ['admin']);
   const r = await env.DB.prepare(`SELECT kunci, nilai FROM settings WHERE kunci IN (${Object.keys(KUNCI).map(() => '?').join(',')})`).bind(...Object.keys(KUNCI)).all();
-  const st = Object.fromEntries(Object.keys(KUNCI).map((k) => [k, '']));
+  const st = Object.fromEntries(Object.entries(KUNCI).map(([k, r]) => [k, r.lalai || '']));
   for (const x of r.results) st[x.kunci] = x.nilai ?? '';
   return json({ ok: true, settings: st });
 }

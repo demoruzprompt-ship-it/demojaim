@@ -274,3 +274,4 @@ code { font-size: .85em; background: var(--surface-2, #F1F4F2); padding: 1px 4px
   .stat-value { font-size: 22px; }
   .stat-label { font-size: 13px; }
 }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; }

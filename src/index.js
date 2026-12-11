@@ -18,6 +18,7 @@ import { createManual, listPayments, getPayment, approvePayment, rejectPayment, 
 import { createComplaint, listComplaints, getComplaint, updateComplaint } from './routes/complaints.js';
 import { createClaim, updateClaim, addAttachment, removeAttachment, listClaims, getClaim, actOnClaim, listClaimTypes, createClaimType, updateClaimType } from './routes/claims.js';
 import { getSettings, putSettings } from './routes/settings.js';
+import { semakResit, waReminder } from './routes/addons.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
@@ -115,6 +116,10 @@ const routes = [
   ['GET', /^\/api\/reports$/, listReports],
   ['GET', /^\/api\/reports\/([a-z]+)$/, (r, e, m) => runReport(r, e, m[1])],
   ['GET', /^\/api\/audit$/, auditLog],
+
+  // Fasa 9: Add-on (F-18, F-19)
+  ['POST', /^\/api\/public\/semak-resit$/, semakResit],
+  ['POST', new RegExp(`^/api/members/${UUID}/peringatan-wa$`), (r, e, m) => waReminder(r, e, m[1])],
 
   // Fail (melalui Drive Gateway)
   ['POST', /^\/api\/files$/, async (r, e) => uploadFile(r, e, await requireAuth(r, e), filesAuthz)],

@@ -3,6 +3,7 @@ import { h, mount, alertBox, busy, toast, fmtDate } from '../ui.js';
 import { api } from '../api.js';
 import { loadXlsx, loadPdf } from '../files.js';
 import { getDaerah } from './guru.js';
+import { waButton } from './wa.js';
 
 const PREVIEW = 200;
 const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
@@ -87,7 +88,7 @@ export async function renderLaporan(main, ctx) {
     } catch (e) { alert.show(e.message); }
   }
   function show(d) {
-    const wa = false;
+    const wa = jenis === 'tunggakan' && ['admin', 'bendahari'].includes(ctx.state.user.role) && ctx.config.whatsapp !== false;
     const cols = d.kolum.filter((k) => d.baris.length === 0 || d.baris[0][k[0]] !== undefined);
     out.replaceChildren(
       h('section', { class: 'card mt' }, h('h2', {}, d.tajuk), d.subtajuk ? h('p', { class: 'caption' }, d.subtajuk) : null,
@@ -95,7 +96,7 @@ export async function renderLaporan(main, ctx) {
       h('div', { class: 'table-wrap mt' }, h('table', { class: 'table' },
         h('thead', {}, h('tr', {}, cols.map((k) => h('th', { class: k[2] === 'rm' ? 'num' : null }, k[1])), wa ? h('th', {}, 'Peringatan') : null)),
         h('tbody', {}, d.baris.length ? d.baris.slice(0, PREVIEW).map((b) => h('tr', {}, cols.map((k) => h('td', { 'data-label': k[1], class: k[2] === 'rm' ? 'num' : null }, cellText(b[k[0]], k[2]))),
-          null))
+          wa ? h('td', { 'data-label': 'Peringatan' }, waButton(b)) : null))
           : h('tr', {}, h('td', { colspan: cols.length, class: 'muted' }, 'Tiada rekod.'))))),
       d.baris.length > PREVIEW ? h('p', { class: 'caption' }, `Pratonton ${PREVIEW} daripada ${d.baris.length} baris. Eksport untuk senarai penuh.`) : null);
   }

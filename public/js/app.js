@@ -25,6 +25,7 @@ import { renderTuntutan } from './views/tuntutan.js';
 import { renderTetapan } from './views/tetapan.js';
 import { renderLaporan } from './views/laporan.js';
 import { renderAudit } from './views/audit.js';
+import { renderSemakResit } from './views/semak-resit.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -71,6 +72,7 @@ function splitRoute(route) {
 async function render() {
   const route = currentRoute();
   clear(root);
+  if (route === 'semak-resit' && ctx.config.semak_resit !== false) { document.title = 'Semak Resit · e-Takmir Melaka'; return renderSemakResit(root, ctx); }
   if (!state.user) {
     if (route === 'aktivasi') return renderAktivasi(root, ctx);
     const mesej = state.flash; state.flash = null;

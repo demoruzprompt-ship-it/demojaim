@@ -36,6 +36,7 @@ export function renderLogin(root, ctx, { mesej } = {}) {
     ctx.config.google_client_id ? h('div', { class: 'divider' }, h('span', {}, 'atau')) : null,
     gBox,
     h('p', { class: 'auth-foot' }, 'Belum ada akaun atau lupa kata laluan? ', h('a', { href: '#/aktivasi' }, 'Aktifkan akaun dengan kod')),
+    ctx.config.semak_resit ? h('p', { class: 'auth-foot' }, h('a', { href: '#/semak-resit' }, 'Semak kesahihan resit')) : null,
   )));
 
   renderGoogleButton(gBox, ctx.config.google_client_id, async (credential) => {

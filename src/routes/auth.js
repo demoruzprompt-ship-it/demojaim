@@ -27,8 +27,10 @@ async function loginResponse(env, request, user, auditEntry) {
 }
 
 export async function config(request, env) {
-  const nama = await env.DB.prepare("SELECT nilai FROM settings WHERE kunci = 'nama_persatuan'").first();
-  return json({ ok: true, google_client_id: env.GOOGLE_CLIENT_ID || null, nama_persatuan: nama ? nama.nilai : null });
+  const r = await env.DB.prepare("SELECT kunci, nilai FROM settings WHERE kunci IN ('nama_persatuan','addon_semak_resit','addon_whatsapp')").all();
+  const st = Object.fromEntries(r.results.map((x) => [x.kunci, x.nilai]));
+  return json({ ok: true, google_client_id: env.GOOGLE_CLIENT_ID || null, nama_persatuan: st.nama_persatuan ?? null,
+    semak_resit: st.addon_semak_resit !== '0', whatsapp: st.addon_whatsapp !== '0' });
 }
 
 export async function login(request, env) {

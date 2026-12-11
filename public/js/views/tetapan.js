@@ -17,11 +17,14 @@ export async function renderTetapan(main, ctx) {
   const d = await api('/settings');
   const alert = alertBox();
   const fields = MEDAN.map(([k, label, o]) => { const f = field({ label, name: k, type: o.type || 'text', required: !!o.required, attrs: { ...(o.attrs || {}), value: d.settings[k] || '' }, hint: o.hint }); f.key = k; return f; });
+  const sw = (k, label, hint) => { const c = h('input', { type: 'checkbox', id: 'sw-' + k, checked: d.settings[k] !== '0' }); const el = h('label', { class: 'check-row', for: 'sw-' + k }, c, h('span', {}, h('strong', {}, label), h('br'), h('span', { class: 'caption' }, hint))); el.key = k; el.val = () => (c.checked ? '1' : '0'); return el; };
+  const addons = [sw('addon_semak_resit', 'Semak resit awam (F-18)', 'Halaman awam untuk pihak ketiga semak kesahihan resit melalui kod.'),
+    sw('addon_whatsapp', 'Peringatan WhatsApp (F-19)', 'Butang wa.me pada laporan tunggakan untuk Admin dan Bendahari.')];
   const versiAsal = d.settings.versi_notis_privasi;
   const save = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Simpan tetapan');
-  const form = h('form', { class: 'card', novalidate: true }, h('h2', {}, 'Maklumat persatuan'), alert, fields, h('div', { class: 'actions' }, save));
+  const form = h('form', { class: 'card', novalidate: true }, h('h2', {}, 'Maklumat persatuan'), alert, fields, h('h3', { class: 'mt' }, 'Add-on'), addons, h('div', { class: 'actions' }, save));
   form.addEventListener('submit', (e) => { e.preventDefault(); busy(save, async () => {
-    const body = Object.fromEntries(fields.map((f) => [f.key, f.input.value.trim()]));
+    const body = Object.fromEntries([...fields.map((f) => [f.key, f.input.value.trim()]), ...addons.map((a) => [a.key, a.val()])]);
     if (body.versi_notis_privasi !== versiAsal && !confirm('Tukar versi notis privasi? Semua pengguna perlu bersetuju semula pada log masuk seterusnya.')) return;
     try { await api('/settings', { method: 'PUT', body }); alert.show(''); toast('Tetapan disimpan.'); }
     catch (err) { alert.show(err.message); }
