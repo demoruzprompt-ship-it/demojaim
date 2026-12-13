@@ -35,7 +35,7 @@ console.log('Fasa 0');
   const r = await fetch(`${BASE}/`); const t = await r.text();
   assert.equal(r.status, 200); assert.match(t, /<title>e-Takmir Melaka<\/title>/); assert.match(t, /id="app"/);
   assert.match(r.headers.get('content-security-policy') || '', /default-src 'self'/); ok('halaman PWA + header pada fail statik');
-  for (const p of ['/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/offline.html']) {
+  for (const p of ['/manifest.webmanifest', '/sw.js', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/logo.png', '/favicon.ico', '/offline.html']) {
     const x = await fetch(BASE + p); assert.equal(x.status, 200, p);
   }
   ok('manifest, service worker, ikon, offline.html dihidang');
