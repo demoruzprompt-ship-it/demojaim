@@ -12,7 +12,7 @@ export async function renderDashboard(main, ctx) {
   const notes = h('div');
   const shortcuts = menuFor(u).filter((m) => m.key && m.key !== 'akaun');
   main.append(
-    installBanner(),
+    installBanner() || "",
     h('h1', {}, `Assalamualaikum, ${u.nama}`),
     h('p', { class: 'muted' }, `Anda log masuk sebagai ${ROLE_LABEL[u.role]}.`),
     notes, cards,
