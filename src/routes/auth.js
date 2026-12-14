@@ -6,6 +6,7 @@ import { newSession, clearCookie, getSession, requireAuth, meView } from '../lib
 import { assertNotBlocked, recordFailure, clearFailures, cleanupExpired } from '../lib/ratelimit.js';
 import { verifyGoogleIdToken } from '../lib/google.js';
 import { auditStmt, audit } from '../lib/audit.js';
+import { emailReady } from '../lib/email.js';
 
 const GENERIC_LOGIN = 'No. IC atau kata laluan tidak sah.';
 const GENERIC_ACT = 'Maklumat tidak sah atau kod telah tamat.';
@@ -29,7 +30,7 @@ async function loginResponse(env, request, user, auditEntry) {
 export async function config(request, env) {
   const r = await env.DB.prepare("SELECT kunci, nilai FROM settings WHERE kunci IN ('nama_persatuan','addon_semak_resit','addon_whatsapp')").all();
   const st = Object.fromEntries(r.results.map((x) => [x.kunci, x.nilai]));
-  return json({ ok: true, google_client_id: env.GOOGLE_CLIENT_ID || null, nama_persatuan: st.nama_persatuan ?? null,
+  return json({ ok: true, google_client_id: env.GOOGLE_CLIENT_ID || null, emel: emailReady(env), nama_persatuan: st.nama_persatuan ?? null,
     semak_resit: st.addon_semak_resit !== '0', whatsapp: st.addon_whatsapp !== '0' });
 }
 

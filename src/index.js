@@ -18,6 +18,7 @@ import { createManual, listPayments, getPayment, approvePayment, rejectPayment, 
 import { createComplaint, listComplaints, getComplaint, updateComplaint } from './routes/complaints.js';
 import { createClaim, updateClaim, addAttachment, removeAttachment, listClaims, getClaim, actOnClaim, listClaimTypes, createClaimType, updateClaimType } from './routes/claims.js';
 import { getSettings, putSettings } from './routes/settings.js';
+import { lupaKataLaluan, semakPautan, tetapSemula, hantarJemputan, ujiEmel, statusEmel } from './routes/email-auth.js';
 import { getDriveStatus, startConnect, connectCallback, disconnect } from './routes/drive-connect.js';
 import { semakResit, waReminder } from './routes/addons.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
@@ -35,6 +36,9 @@ const routes = [
   ['POST', /^\/api\/auth\/login$/, login],
   ['POST', /^\/api\/auth\/google$/, loginGoogle],
   ['POST', /^\/api\/auth\/activate$/, activate],
+  ['POST', /^\/api\/auth\/lupa$/, lupaKataLaluan],
+  ['POST', /^\/api\/auth\/pautan\/semak$/, semakPautan],
+  ['POST', /^\/api\/auth\/pautan$/, tetapSemula],
   ['POST', /^\/api\/auth\/logout$/, logout],
   ['GET', /^\/api\/me$/, me],
   ['POST', /^\/api\/consent$/, consent],
@@ -49,6 +53,9 @@ const routes = [
   ['GET', /^\/api\/admin\/users$/, listUsers],
   ['GET', /^\/api\/admin\/users\/lain$/, listOtherUsers],
   ['POST', /^\/api\/admin\/activation-codes$/, generateCodes],
+  ['POST', /^\/api\/admin\/jemputan$/, hantarJemputan],
+  ['POST', /^\/api\/admin\/emel-uji$/, ujiEmel],
+  ['GET', /^\/api\/admin\/emel$/, statusEmel],
   ['POST', new RegExp(`^/api/admin/users/${UUID}/role$`), (r, e, m) => setRole(r, e, m[1])],
   ['POST', new RegExp(`^/api/admin/users/${UUID}/aktif$`), (r, e, m) => setActive(r, e, m[1])],
 
@@ -140,14 +147,14 @@ function checkOrigin(request, url) {
   if (!origin || origin !== url.origin) throw new HttpError(403, 'ORIGIN_DITOLAK', 'Permintaan ditolak.');
 }
 
-async function handleApi(request, env, url) {
+async function handleApi(request, env, url, ctx) {
   checkOrigin(request, url);
   let methodMismatch = false;
   for (const [method, re, handler] of routes) {
     const m = url.pathname.match(re);
     if (!m) continue;
     if (method !== request.method) { methodMismatch = true; continue; }
-    return handler(request, env, m);
+    return handler(request, env, m, ctx);
   }
   if (methodMismatch) throw new HttpError(405, 'KAEDAH', 'Kaedah tidak dibenarkan.');
   throw notFound('Laluan API tidak wujud.');
@@ -162,12 +169,12 @@ async function handleSetupPage(request, env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       let res;
       try {
-        res = await handleApi(request, env, url);
+        res = await handleApi(request, env, url, ctx);
       } catch (e) {
         res = errorResponse(e);
       }

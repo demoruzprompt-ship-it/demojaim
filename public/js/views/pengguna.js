@@ -4,6 +4,7 @@ import { api } from '../api.js';
 
 function statusAkaun(r) {
   if (r.user_id) return r.aktif ? badge('Aktif', 'success') : badge('Dinyahaktif', 'muted');
+  if (r.dijemput_pada) return badge(`Dijemput ${fmtDate(r.dijemput_pada)}`, 'info');
   if (r.kod_sah_hingga) return badge(`Kod sah hingga ${fmtDate(r.kod_sah_hingga)}`, 'warning');
   return badge('Tiada akaun', 'danger');
 }
@@ -14,13 +15,17 @@ export async function renderPengguna(main, ctx) {
   const q = h('input', { class: 'input', type: 'search', placeholder: 'Cari nama atau No. IC', 'aria-label': 'Cari nama atau No. IC' });
   const daerah = h('select', { class: 'input', 'aria-label': 'Daerah' }, h('option', { value: '' }, 'Semua daerah'));
   const akaun = h('select', { class: 'input', 'aria-label': 'Status akaun' },
-    [['', 'Semua status akaun'], ['tiada', 'Tiada akaun'], ['kod', 'Kod belum digunakan'], ['aktif', 'Aktif'], ['nyahaktif', 'Dinyahaktif']].map(([v, t]) => h('option', { value: v }, t)));
-  const genBtn = h('button', { class: 'btn btn-primary', disabled: true }, 'Jana kod untuk dipilih (0)');
+    [['', 'Semua status akaun'], ['tiada', 'Tiada akaun'], ['tiada-emel', 'Tiada akaun & tiada emel'], ['kod', 'Kod belum digunakan'], ['aktif', 'Aktif'], ['nyahaktif', 'Dinyahaktif']].map(([v, t]) => h('option', { value: v }, t)));
+  const genBtn = h('button', { class: 'btn btn-secondary', disabled: true }, 'Jana kod untuk dipilih (0)');
+  const invBtn = h('button', { class: 'btn btn-primary', disabled: true }, 'Hantar jemputan emel (0)');
+  const invAll = h('button', { class: 'btn btn-primary' }, 'Jemput semua yang belum dijemput');
+  const emelNota = h('div');
+  let emelSedia = false;
   const tbody = h('tbody');
   const pager = h('div', { class: 'pager' });
   const others = h('div');
 
-  const updateGen = () => { genBtn.disabled = state.selected.size === 0; genBtn.textContent = `Jana kod untuk dipilih (${state.selected.size})`; };
+  const updateGen = () => { const n = state.selected.size; genBtn.disabled = n === 0; genBtn.textContent = `Jana kod untuk dipilih (${n})`; invBtn.disabled = n === 0 || !emelSedia; invBtn.textContent = `Hantar jemputan emel (${n})`; };
 
   async function changeRole(r, sel) {
     try { await api(`/admin/users/${r.user_id}/role`, { method: 'POST', body: { role: sel.value } }); toast(`Role ${r.nama} ditukar kepada ${ROLE_LABEL[sel.value]}.`); r.role = sel.value; }
@@ -48,6 +53,8 @@ export async function renderPengguna(main, ctx) {
     if (state.akaun) p.set('akaun', state.akaun);
     try {
       const d = await api('/admin/users?' + p);
+      emelSedia = !!d.emel_sedia; invAll.disabled = !emelSedia; updateGen();
+      emelNota.replaceChildren(emelSedia ? '' : h('div', { class: 'alert alert-info' }, 'Penghantaran emel belum dikonfigurasi (Tetapan > Emel). Buat masa ini guna kod aktivasi WhatsApp.'));
       if (!d.items.length) {
         tbody.replaceChildren(h('tr', {}, h('td', { colspan: '7', class: 'muted' }, d.total === 0 && !state.q && !state.daerah_id && !state.akaun ? 'Belum ada rekod guru. Import senarai guru dalam Fasa 2 (S-08).' : 'Tiada rekod sepadan.')));
       } else {
@@ -56,7 +63,7 @@ export async function renderPengguna(main, ctx) {
           cb.addEventListener('change', () => { cb.checked ? state.selected.add(r.member_id) : state.selected.delete(r.member_id); updateGen(); });
           return h('tr', {},
             h('td', { 'data-label': 'Pilih' }, cb),
-            h('td', { 'data-label': 'Nama' }, h('strong', {}, r.nama), r.ada_gmail ? h('div', { class: 'caption' }, 'Gmail dipautkan') : null),
+            h('td', { 'data-label': 'Nama' }, h('strong', {}, r.nama), r.emel_ahli ? h('div', { class: 'caption' }, r.emel_ahli) : h('div', { class: 'caption' }, 'Tiada emel'), r.ada_gmail ? h('div', { class: 'caption' }, 'Gmail dipautkan') : null),
             h('td', { 'data-label': 'No. IC', class: 'num' }, r.ic_no),
             h('td', { 'data-label': 'Daerah' }, r.daerah),
             h('td', { 'data-label': 'Akaun' }, statusAkaun(r)),
@@ -91,6 +98,33 @@ export async function renderPengguna(main, ctx) {
     } catch (e) { toast(e.message, 'error'); }
   }));
 
+  function laporJemputan(j) {
+    const baris = [['Dihantar', j.dihantar], ['Gagal dihantar', j.gagal], ['Tiada emel dalam rekod', j.tiada_emel], ['Sudah aktif (dilangkau)', j.sudah_aktif], ['Akaun dinyahaktif (dilangkau)', j.nyahaktif]].filter(([, n]) => n > 0);
+    modal({ title: 'Keputusan jemputan emel', body: h('div', {}, h('table', { class: 'table' }, h('tbody', {}, baris.map(([t, n]) => h('tr', {}, h('td', {}, t), h('td', { class: 'num' }, String(n)))))),
+      j.gagal ? h('div', { class: 'alert alert-warning mt' }, 'Sebahagian emel gagal dihantar. Semak tetapan penyedia emel (Tetapan > Emel) dan cuba lagi.') : null),
+      actions: [{ label: 'Tutup', class: 'btn-secondary', onClick: (close) => close() }] });
+  }
+  const jum = () => ({ dihantar: 0, gagal: 0, tiada_emel: 0, sudah_aktif: 0, nyahaktif: 0 });
+  const tambah = (a, b) => { for (const k of Object.keys(a)) a[k] += b[k] || 0; };
+  invBtn.addEventListener('click', () => busy(invBtn, async () => {
+    const ids = [...state.selected]; const j = jum();
+    try {
+      for (let i = 0; i < ids.length; i += 20) tambah(j, await api('/admin/jemputan', { method: 'POST', body: { member_ids: ids.slice(i, i + 20) } }));
+      state.selected.clear(); load(); laporJemputan(j);
+    } catch (e) { toast(e.message, 'error'); if (j.dihantar) load(); }
+  }));
+  invAll.addEventListener('click', () => { if (!confirm('Hantar jemputan emel kepada SEMUA guru yang ada emel dan belum dijemput?')) return; busy(invAll, async () => {
+    const j = jum(); let kursor = '';
+    try {
+      do {
+        const d = await api('/admin/jemputan', { method: 'POST', body: { belum_dijemput: true, kursor } });
+        tambah(j, d); kursor = d.kursor; invAll.textContent = `Menghantar... (${j.dihantar})`;
+        if (d.dihantar === 0 && d.gagal > 0) break; // penyedia bermasalah: berhenti
+      } while (kursor);
+      load(); laporJemputan(j);
+    } catch (e) { toast(e.message, 'error'); load(); }
+  }); });
+
   function showCodes(d) {
     const rows = d.kod.map((k) => [k.nama, k.ic_no, k.daerah, k.kod, fmtDate(k.sah_hingga, true)]);
     const csvBtn = h('button', { class: 'btn btn-primary' }, 'Muat turun senarai (CSV)');
@@ -114,10 +148,10 @@ export async function renderPengguna(main, ctx) {
   akaun.addEventListener('change', () => { state.akaun = akaun.value; state.page = 1; load(); });
 
   main.append(
-    h('h1', {}, 'Urus Pengguna & Kod Aktivasi'),
-    h('p', { class: 'muted' }, 'Pilih guru dan jana kod aktivasi (8 aksara, sah 7 hari, sekali guna). Untuk reset kata laluan, jana kod baharu selepas sahkan identiti guru.'),
+    h('h1', {}, 'Urus Pengguna'),
+    h('p', { class: 'muted' }, 'Guru yang ada emel dalam rekod dijemput melalui emel (pautan sah 7 hari) dan boleh set semula kata laluan sendiri di skrin log masuk. Guru tanpa emel: jana kod aktivasi (8 aksara, sah 7 hari) dan hantar melalui WhatsApp.'),
     alert,
-    h('div', { class: 'toolbar' }, q, daerah, akaun, genBtn),
+    emelNota, h('div', { class: 'toolbar' }, q, daerah, akaun, invBtn, genBtn, invAll),
     h('div', { class: 'table-wrap' }, h('table', { class: 'table' },
       h('thead', {}, h('tr', {}, ['', 'Nama', 'No. IC', 'Daerah', 'Akaun', 'Role', 'Tindakan'].map((x) => h('th', {}, x)))), tbody)),
     pager, others);

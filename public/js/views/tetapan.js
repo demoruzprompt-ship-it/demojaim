@@ -40,9 +40,11 @@ export async function renderTetapan(main, ctx) {
         h('span', { class: 'caption' }, `Dokumen: ${x.dokumen_diperlukan || 'belum ditetapkan'}`)),
       h('button', { class: 'btn btn-secondary btn-sm', onclick: () => typeModal(x, loadTypes) }, 'Ubah'))));
   }
+  const emel = h('section', { class: 'card mt' });
+  renderEmel(emel);
   const drive = h('section', { class: 'card mt' });
   renderDrive(drive, new URLSearchParams(location.hash.split('?')[1] || ''));
-  mount(main, h('h1', {}, 'Tetapan Sistem'), drive, form,
+  mount(main, h('h1', {}, 'Tetapan Sistem'), drive, emel, form,
     h('section', { class: 'card mt' }, h('div', { class: 'page-head' }, h('h2', {}, 'Jenis tuntutan'), h('button', { class: 'btn btn-primary btn-sm', onclick: () => typeModal(null, loadTypes) }, '+ Jenis baharu')),
       h('p', { class: 'caption' }, 'Jenis yang sudah digunakan tidak boleh dipadam; nyahaktifkan sahaja. Kadar dan syarat ikut keputusan persatuan.'), list));
   loadTypes();
@@ -111,4 +113,24 @@ async function renderDrive(box, params) {
       : h('p', { class: 'caption' }, 'Gambar, slip dan lampiran disimpan dalam folder "e-Takmir Melaka" di Google Drive akaun ini. Guna akaun Google RASMI persatuan, bukan akaun peribadi. Selepas ada fail, akaun tidak boleh ditukar kerana fail lama hanya boleh dibaca oleh akaun yang menyimpannya.'),
     st.disediakan ? h('p', { class: 'caption' }, 'Redirect URI untuk Google Cloud Console: ', h('code', { style: 'word-break: break-all' }, st.redirect_uri)) : null,
     st.disediakan ? h('div', { class: 'actions' }, sambung, st.tersambung ? uji : null, st.sumber === 'aplikasi' ? putus : null) : null);
+}
+
+// Emel: status penyedia, liputan emel guru, emel ujian. Kunci API tidak pernah dipaparkan.
+async function renderEmel(box) {
+  const alert = alertBox();
+  let st;
+  try { st = await api('/admin/emel'); } catch (e) { mount(box, h('h2', {}, 'Emel'), h('p', { class: 'caption' }, e.message)); return; }
+  const kepada = h('input', { class: 'input', type: 'email', placeholder: 'Emel untuk ujian', 'aria-label': 'Emel untuk ujian', maxlength: 250 });
+  const uji = h('button', { class: 'btn btn-secondary btn-sm' }, 'Hantar emel ujian');
+  uji.onclick = () => busy(uji, async () => {
+    try { await api('/admin/emel-uji', { method: 'POST', body: { kepada: kepada.value } }); alert.show('Emel ujian dihantar. Semak peti masuk dan folder spam.', 'success'); }
+    catch (e) { alert.show(e.message); }
+  });
+  mount(box,
+    h('div', { class: 'page-head' }, h('h2', {}, 'Emel (jemputan dan lupa kata laluan)'), st.sedia ? badge(`Aktif (${st.penyedia})`, 'success') : badge('Belum dikonfigurasi', 'warning')),
+    alert,
+    st.sedia
+      ? h('p', { class: 'caption' }, `Guru aktif yang ada emel dalam rekod: ${st.ada_emel} daripada ${st.jumlah}. Sudah dijemput: ${st.dijemput}. Guru tanpa emel masih boleh diaktifkan dengan kod WhatsApp.`)
+      : h('p', { class: 'caption' }, 'Tetapkan secret EMAIL_PROVIDER, EMAIL_API_KEY dan EMAIL_FROM di Cloudflare (lihat DEPLOY.md, Bahagian G2). Selagi belum, guru diaktifkan dengan kod aktivasi WhatsApp dan butang "Lupa kata laluan" disembunyikan.'),
+    st.sedia ? h('div', { class: 'toolbar' }, kepada, uji) : null);
 }

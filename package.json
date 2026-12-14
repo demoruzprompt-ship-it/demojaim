@@ -7,6 +7,7 @@
     "db:local": "wrangler d1 execute etakmir --local --file db/schema.sql && wrangler d1 execute etakmir --local --file db/seed.sql",
     "mock:google": "node tests/mock-google.mjs",
     "mock:bayarcash": "node tests/mock-bayarcash.mjs",
+    "mock:email": "node tests/mock-email.mjs",
     "test": "bash tests/run-all.sh",
     "test:pentest": "node tests/pentest.mjs",
     "deploy": "wrangler deploy"

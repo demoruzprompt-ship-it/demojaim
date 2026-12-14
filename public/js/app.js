@@ -26,10 +26,12 @@ import { renderTetapan } from './views/tetapan.js';
 import { renderLaporan } from './views/laporan.js';
 import { renderAudit } from './views/audit.js';
 import { renderSemakResit } from './views/semak-resit.js';
+import { renderLupa } from './views/lupa.js';
+import { renderTetapSemula } from './views/tetap-semula.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
-const PUBLIC = new Set(['log-masuk', 'aktivasi']);
+const PUBLIC = new Set(['log-masuk', 'aktivasi', 'lupa', 'tetap-semula']);
 const VIEWS = {
   '': renderDashboard, akaun: renderAkaun, pengguna: renderPengguna,
   guru: renderGuru, profil: renderProfil, 'import-guru': renderImportGuru,
@@ -73,8 +75,10 @@ async function render() {
   const route = currentRoute();
   clear(root);
   if (route === 'semak-resit' && ctx.config.semak_resit !== false) { document.title = 'Semak Resit · e-Takmir Melaka'; return renderSemakResit(root, ctx); }
+  if (route === 'tetap-semula') { document.title = 'Tetapkan Kata Laluan · e-Takmir Melaka'; return renderTetapSemula(root, ctx); }
   if (!state.user) {
     if (route === 'aktivasi') return renderAktivasi(root, ctx);
+    if (route === 'lupa' && ctx.config.emel) return renderLupa(root, ctx);
     const mesej = state.flash; state.flash = null;
     if (route !== 'log-masuk') { history.replaceState(null, '', '#/log-masuk'); }
     return renderLogin(root, ctx, { mesej });

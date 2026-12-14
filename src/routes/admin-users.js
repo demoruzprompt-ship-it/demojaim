@@ -4,6 +4,7 @@ import { randomCode, sha256Hex } from '../lib/crypto.js';
 import { requireAuth } from '../lib/session.js';
 import { nowIso, addMinutes, maskIc, ROLES, pageNum } from '../lib/util.js';
 import { auditStmt } from '../lib/audit.js';
+import { emailReady } from '../lib/email.js';
 
 const ADMIN = ['admin'];
 const PAGE = 25;
@@ -33,14 +34,16 @@ export async function listUsers(request, env) {
   if (akaun === 'tiada') where.push('u.id IS NULL');
   else if (akaun === 'aktif') where.push('u.aktif = 1');
   else if (akaun === 'nyahaktif') where.push('u.aktif = 0');
+  else if (akaun === 'tiada-emel') where.push("u.id IS NULL AND (m.email IS NULL OR m.email = '')");
   else if (akaun === 'kod') { where.push('u.id IS NULL AND EXISTS (SELECT 1 FROM activation_codes a WHERE a.member_id = m.id AND a.used_at IS NULL AND a.expires_at > ?)'); binds.push(now); }
   const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
 
   const total = await env.DB.prepare(`SELECT COUNT(*) AS n FROM members m LEFT JOIN users u ON u.member_id = m.id ${w}`).bind(...binds).first();
   const rows = await env.DB.prepare(
     `SELECT m.id AS member_id, m.nama, m.ic_no, m.status AS status_ahli, d.nama AS daerah,
-            u.id AS user_id, u.role, u.aktif, u.email, u.last_login_at, (u.password_hash IS NOT NULL) AS ada_kata_laluan,
-            (SELECT MAX(a.expires_at) FROM activation_codes a WHERE a.member_id = m.id AND a.used_at IS NULL AND a.expires_at > ?) AS kod_sah_hingga
+            m.email AS emel_ahli, u.id AS user_id, u.role, u.aktif, u.email, u.last_login_at, (u.password_hash IS NOT NULL) AS ada_kata_laluan,
+            (SELECT MAX(a.expires_at) FROM activation_codes a WHERE a.member_id = m.id AND a.used_at IS NULL AND a.expires_at > ?) AS kod_sah_hingga,
+            (SELECT MAX(a.created_at) FROM activation_codes a WHERE a.member_id = m.id AND a.created_by = 'emel:jemputan') AS dijemput_pada
        FROM members m
        JOIN daerah d ON d.id = m.daerah_id
        LEFT JOIN users u ON u.member_id = m.id
@@ -48,7 +51,7 @@ export async function listUsers(request, env) {
       ORDER BY d.id, m.nama
       LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`
   ).bind(now, ...binds).all();
-  return json({ ok: true, page, per_page: PAGE, total: total.n, items: rows.results.map((r) => ({ ...r, aktif: r.aktif === null ? null : !!r.aktif, ada_kata_laluan: !!r.ada_kata_laluan, ada_gmail: !!r.email })) });
+  return json({ ok: true, emel_sedia: emailReady(env), page, per_page: PAGE, total: total.n, items: rows.results.map((r) => ({ ...r, aktif: r.aktif === null ? null : !!r.aktif, ada_kata_laluan: !!r.ada_kata_laluan, ada_gmail: !!r.email })) });
 }
 
 /** Akaun yang tidak dipautkan kepada rekod guru (cth admin pertama). */

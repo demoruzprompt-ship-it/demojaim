@@ -13,6 +13,7 @@ const send = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'applic
 const readBody = (req) => new Promise((r) => { let d = ''; req.on('data', (c) => (d += c)); req.on('end', () => r(d)); });
 
 http.createServer(async (req, res) => {
+  res.setHeader('Connection', 'close'); // sambungan tidak dikekalkan: elak ralat 'other side closed' pada klien ujian
   const url = new URL(req.url, 'http://x');
   const raw = await readBody(req);
   if (req.method === 'POST' && url.pathname === '/v3/payment-intents') {

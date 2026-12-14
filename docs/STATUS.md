@@ -20,8 +20,9 @@ Petunjuk: ✅ siap dan diuji tempatan · ⏳ kod siap, perlu akaun/credential se
 | Fasa 8 Laporan, dashboard, audit, cron | 28 | ✅ |
 | Fasa 9 Add-on semak resit & WhatsApp | 14 | ✅ |
 | Storan Google Drive (OAuth, mock Google) | 34 | ✅ |
+| Emel: jemputan dan lupa kata laluan (mock emel) | 36 | ✅ |
 | Pentest automatik (Fasa 10.2) | 38 | ✅ |
-| **Jumlah** | **378** | ✅ |
+| **Jumlah** | **414** | ✅ |
 
 Ujian pelayar (Playwright, desktop + Pixel 7): aliran guru bayar slip > bendahari lulus > resit PDF; bayaran online mock > kembali > berjaya; tuntutan guru hantar > SU semak; eksport Excel/PDF; semak resit awam; tiada ralat konsol, tiada skrol mendatar.
 
@@ -64,6 +65,14 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
     - Tukar ke akaun Google lain dihalang jika fail sudah wujud (fail lama hanya boleh dibaca akaun asal).
     - "Padam" fail = pindah ke folder `_arkib` (sama seperti reka bentuk gateway asal).
     - Kunci `settings` baharu: `drive_token_enc`, `drive_akaun`, `drive_folders` (tiada perubahan skema). Secret baharu `DRIVE_CLIENT_SECRET`; `GATEWAY_URL`/`GATEWAY_SECRET` tidak lagi digunakan.
+14. **Aktivasi dan lupa kata laluan melalui emel** (permintaan pemilik projek; kod WhatsApp kekal sebagai fallback):
+    - Pautan sekali guna dengan token rawak 256-bit; hanya hash SHA-256 disimpan. Jemputan sah 7 hari, reset sah 30 minit. Token dalam fragmen URL (#), bukan query, supaya tidak masuk log pelayan atau Referer.
+    - **Tiada perubahan skema**: token disimpan dalam jadual `activation_codes` sedia ada dengan `created_by` = `emel:jemputan` / `emel:reset`.
+    - Pendaftaran sendiri hanya ke emel yang **sudah ada dalam rekod** (diisi admin/SU atau import). Guru tidak boleh mendaftar dengan emel sendiri hanya dengan IC kerana IC bukan rahsia.
+    - "Lupa kata laluan": respons sama tepat sama ada IC wujud atau tidak (kerja emel dibuat selepas respons), had 5 permintaan/IC dan 15/IP dalam tetingkap sama, serta maksimum 3 emel reset sejam untuk satu guru (anti bom emel). Selepas reset semua sesi lama ditamatkan. Tukar emel dalam rekod membatalkan pautan yang belum digunakan.
+    - Jemputan pukal diproses 20 guru setiap panggilan (had subrequest Worker pelan percuma); skrin Urus Pengguna mengulang automatik.
+    - Penyedia: Resend atau Brevo melalui API (secrets `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`). **Belum diuji dengan penyedia sebenar**; hanya penyedia tiruan.
+    - **Risiko baki:** guru boleh menukar emel sendiri dalam profil (tanpa pengesahan emel baharu). Jika akaun guru dirampas semasa log masuk, penyerang boleh menukar emel ke miliknya. Penambahbaikan seterusnya: sahkan emel baharu melalui pautan sebelum ia dipakai untuk reset.
 
 ## Perlu tindakan/keputusan client
 
@@ -72,4 +81,5 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
 - Senarai guru (Excel) dan rekod bayaran lama.
 - Teks notis privasi, tempoh simpanan data, pegawai perlindungan data.
 - Akaun Bayarcash merchant persatuan, akaun Google persatuan (pemilik projek Cloud Console dan Drive), domain.
+- Emel guru (belum ada dalam data sekarang) dan penyedia emel (Resend atau Brevo); domain disyorkan untuk kebolehhantaran emel.
 - Sama ada F-18/F-19 (add-on) diterima atau dimatikan.

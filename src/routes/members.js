@@ -145,6 +145,7 @@ export async function updateMember(request, env, id) {
       env.DB.prepare(`UPDATE members SET ${changed.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).bind(...changed.map((k) => d[k]), now, id),
       // Selaraskan salinan dalam users (nama paparan, IC untuk log masuk).
       env.DB.prepare('UPDATE users SET nama_paparan = ?, ic_no = ? WHERE member_id = ?').bind(d.nama, d.ic_no, id),
+      ...(changed.includes('email') ? [env.DB.prepare("UPDATE activation_codes SET used_at = ? WHERE member_id = ? AND used_at IS NULL AND created_by LIKE 'emel:%'").bind(now, id)] : []),
       auditStmt(env, { user_id: s.user_id, tindakan: 'UBAH_GURU', entiti: 'members', entiti_id: id, ringkasan: `${d.nama}: ${changed.join(', ')}`, ip: s.ip }),
     ];
     await env.DB.batch(stmts);
@@ -162,6 +163,7 @@ export async function updateMember(request, env, id) {
   if (Object.keys(errors).length) throw new HttpError(400, 'VALIDASI', 'Sila betulkan ralat pada borang.', { ralat: errors });
   await env.DB.batch([
     env.DB.prepare('UPDATE members SET no_telefon = ?, email = ?, updated_at = ? WHERE id = ?').bind(tel.value, em.value, now, id),
+    ...((em.value ?? null) !== (m.email ?? null) ? [env.DB.prepare("UPDATE activation_codes SET used_at = ? WHERE member_id = ? AND used_at IS NULL AND created_by LIKE 'emel:%'").bind(now, id)] : []),
     auditStmt(env, { user_id: s.user_id, tindakan: 'UBAH_PROFIL_SENDIRI', entiti: 'members', entiti_id: id, ringkasan: 'telefon/email', ip: s.ip }),
   ]);
   return json({ ok: true });
@@ -194,11 +196,13 @@ export async function importMembers(request, env) {
     const ic = normalizeIc(noFormula(r.ic));
     const daerahNama = noFormula(r.daerah).toUpperCase().replace(/\s+/g, ' ');
     const ralat = [];
+    const em = normEmail(noFormula(r.emel));
+    if (em.error) ralat.push('Emel tidak sah');
     if (nama.length < 3 || nama.length > 150) ralat.push('Nama kosong atau terlalu panjang');
     if (!isValidIc(ic)) ralat.push('IC tidak sah (mesti 12 digit)');
     const daerah_id = dmap.get(daerahNama);
     if (!daerah_id) ralat.push(`Daerah tidak dikenali: "${String(r.daerah ?? '').slice(0, 40)}"`);
-    return { baris, nama, ic, daerah_id, ralat };
+    return { baris, nama, ic, daerah_id, email: em.value || null, ralat };
   });
   // Pendua dalam kelompok ini
   const seen = new Map();
@@ -231,8 +235,8 @@ export async function importMembers(request, env) {
   }
   for (const c of valid) {
     stmts.push(env.DB.prepare(
-      'INSERT OR IGNORE INTO members (id, ic_no, nama, daerah_id, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?)'
-    ).bind(crypto.randomUUID(), c.ic, c.nama, c.daerah_id, s.user_id, now, now));
+      'INSERT OR IGNORE INTO members (id, ic_no, nama, daerah_id, email, created_by, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)'
+    ).bind(crypto.randomUUID(), c.ic, c.nama, c.daerah_id, c.email, s.user_id, now, now));
   }
   stmts.push(env.DB.prepare(
     `UPDATE import_batches SET bil_baris = bil_baris + ?, bil_berjaya = bil_berjaya + ?, bil_ralat = bil_ralat + ?,

@@ -27,8 +27,9 @@ export async function parseSheet(file, cols) {
   const wb = window.XLSX.read(await file.arrayBuffer(), { type: 'array' });
   const ws = wb.Sheets[wb.SheetNames[0]];
   const rows = window.XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, blankrows: false, defval: '' });
-  let hi = rows.findIndex((r) => cols.every((c) => findCol(r, c.names) >= 0));
-  if (hi < 0) throw new Error(`Lajur wajib tidak dijumpai. Pastikan baris tajuk mengandungi: ${cols.map((c) => c.label).join(', ')}.`);
+  const wajib = cols.filter((c) => !c.optional);
+  let hi = rows.findIndex((r) => wajib.every((c) => findCol(r, c.names) >= 0));
+  if (hi < 0) throw new Error(`Lajur wajib tidak dijumpai. Pastikan baris tajuk mengandungi: ${wajib.map((c) => c.label).join(', ')}.`);
   const idx = cols.map((c) => findCol(rows[hi], c.names));
   const out = [];
   for (let i = hi + 1; i < rows.length; i++) {
@@ -45,6 +46,7 @@ const COLS = [
   { key: 'nama', label: 'Nama', names: ['nama', 'namapenuh', 'namaguru'] },
   { key: 'ic', label: 'No. IC', names: ['noic', 'ic', 'nokp', 'nokadpengenalan', 'nombokp'], conv: cellIc },
   { key: 'daerah', label: 'Daerah', names: ['daerah'] },
+  { key: 'emel', label: 'Emel (pilihan)', names: ['emel', 'email', 'emailguru', 'alamatemel'], optional: true },
 ];
 
 export async function renderImportGuru(main) {
@@ -129,12 +131,12 @@ export async function renderImportGuru(main) {
   }
 
   const template = h('button', { class: 'btn btn-ghost btn-sm' }, 'Muat turun templat (CSV)');
-  template.addEventListener('click', () => downloadCsv('templat-guru.csv', [['Nama', 'No. IC', 'Daerah'], ['AHMAD BIN ALI', '800101045001', 'Melaka Tengah']]));
+  template.addEventListener('click', () => downloadCsv('templat-guru.csv', [['Nama', 'No. IC', 'Daerah', 'Emel'], ['AHMAD BIN ALI', '800101045001', 'Melaka Tengah', 'ahmad@contoh.my']]));
 
   mount(main,
     h('h1', {}, 'Import Guru'),
     h('section', { class: 'card' },
-      h('p', {}, 'Fail Excel (.xlsx) atau CSV dengan lajur ', h('strong', {}, 'Nama'), ', ', h('strong', {}, 'No. IC'), ' dan ', h('strong', {}, 'Daerah'), ' (Melaka Tengah, Alor Gajah, Jasin).'),
+      h('p', {}, 'Fail Excel (.xlsx) atau CSV dengan lajur ', h('strong', {}, 'Nama'), ', ', h('strong', {}, 'No. IC'), ' dan ', h('strong', {}, 'Daerah'), ' (Melaka Tengah, Alor Gajah, Jasin). Lajur ', h('strong', {}, 'Emel'), ' pilihan tetapi disyorkan: guru yang ada emel boleh dijemput dan menetapkan semula kata laluan sendiri.'),
       h('p', { class: 'caption' }, 'Langkah 1: semak (tiada data disimpan). Langkah 2: import. Medan lain (telefon, sekolah) boleh dilengkapkan kemudian dalam profil guru.'),
       template, alert,
       h('div', { class: 'toolbar mt' }, input, semak)),

@@ -35,7 +35,8 @@ export function renderLogin(root, ctx, { mesej } = {}) {
     alert, form,
     ctx.config.google_client_id ? h('div', { class: 'divider' }, h('span', {}, 'atau')) : null,
     gBox,
-    h('p', { class: 'auth-foot' }, 'Belum ada akaun atau lupa kata laluan? ', h('a', { href: '#/aktivasi' }, 'Aktifkan akaun dengan kod')),
+    ctx.config.emel ? h('p', { class: 'auth-foot' }, h('a', { href: '#/lupa' }, 'Lupa kata laluan atau belum aktifkan akaun?')) : null,
+    h('p', { class: 'auth-foot' }, ctx.config.emel ? 'Ada kod aktivasi daripada admin? ' : 'Belum ada akaun atau lupa kata laluan? ', h('a', { href: '#/aktivasi' }, 'Aktifkan akaun dengan kod')),
     ctx.config.semak_resit ? h('p', { class: 'auth-foot' }, h('a', { href: '#/semak-resit' }, 'Semak kesahihan resit')) : null,
   )));
 

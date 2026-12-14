@@ -11,12 +11,19 @@ Sistem perlukan internet. Data tidak disimpan dalam telefon.
 ## 1. Guru
 
 ### Aktifkan akaun (sekali)
+**Cara 1: melalui emel (jika emel anda ada dalam rekod persatuan).**
+1. Terima emel jemputan daripada sistem. Tekan butang **Aktifkan akaun** (pautan sah 7 hari, sekali guna).
+2. Pilih kata laluan (min 8 aksara). Baca dan terima notis privasi.
+
+**Cara 2: dengan kod aktivasi.**
 1. Terima **kod aktivasi 8 aksara** daripada admin melalui WhatsApp. Kod sah 7 hari.
 2. Buka sistem > **Aktifkan akaun dengan kod**. Masukkan No. IC (tanpa sengkang) dan kod.
 3. Tetapkan kata laluan (min 8 aksara). Baca dan terima notis privasi.
-4. Pilihan: **Akaun Saya** > Pautkan Gmail, supaya boleh log masuk dengan butang Google.
 
-Lupa kata laluan: minta admin jana kod aktivasi baharu.
+Pilihan: **Akaun Saya** > Pautkan Gmail, supaya boleh log masuk dengan butang Google.
+
+### Lupa kata laluan
+Di skrin log masuk, tekan **Lupa kata laluan**, masukkan No. IC. Jika emel anda ada dalam rekod, pautan dihantar (sah 30 minit, sekali guna). Skrin sentiasa memaparkan mesej yang sama, sama ada IC anda berdaftar atau tidak. Jika tiada emel dalam rekod, minta admin kemas kini emel anda atau jana kod aktivasi baharu. Selepas anda tetapkan kata laluan baharu, semua peranti lain dilog keluar.
 
 ### Bayar yuran
 1. **Yuran** (Yuran Saya): kotak merah = belum bayar, kuning = menunggu pengesahan, hijau = dibayar, kelabu = dikecualikan.
@@ -92,6 +99,10 @@ Dashboard memaparkan bilangan bayaran menunggu kelulusan, kutipan tahun/bulan in
 | Proses semula callback | **Callback Bayarcash** > Semak & proses semula |
 
 Admin boleh **membaca** tuntutan tetapi tidak meluluskan apa-apa peringkat.
+
+**Jemput guru melalui emel.** Di **Urus Pengguna**, pilih guru (atau tekan **Jemput semua yang belum dijemput**) dan hantar jemputan. Guru dapat pautan sah 7 hari untuk memilih kata laluan sendiri. Status "Dijemput" dipaparkan pada baris guru. Guru tanpa emel tetap diaktifkan dengan kod WhatsApp. Tetapan > Emel menunjukkan berapa guru sudah ada emel.
+
+**Guru lupa kata laluan.** Guru tekan "Lupa kata laluan" di skrin log masuk dan masukkan IC; pautan dihantar ke emel dalam rekod (sah 30 minit). Jika guru tidak terima, semak emel dalam rekod betul (admin atau Setiausaha boleh betulkan) dan minta guru semak folder spam. Pautan lama dibatalkan secara automatik apabila emel dalam rekod ditukar.
 
 Tukar role: role lama tamat serta-merta (pengguna perlu log masuk semula). Admin terakhir tidak boleh diturunkan.
 

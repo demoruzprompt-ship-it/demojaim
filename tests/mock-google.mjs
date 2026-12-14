@@ -50,6 +50,7 @@ function parseMultipart(buf, boundary) {
 }
 
 http.createServer(async (req, res) => {
+  res.setHeader('Connection', 'close'); // sambungan tidak dikekalkan: elak ralat 'other side closed' pada klien ujian
   const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
   const body = req.method === 'GET' ? Buffer.alloc(0) : await readBody(req);

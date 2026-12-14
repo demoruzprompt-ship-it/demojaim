@@ -102,8 +102,29 @@ Worker > **Settings** > **Variables and Secrets** > **Add** (jenis **Secret**, k
 | `BAYARCASH_PORTAL_KEY` | portal key | F1 |
 | `SETUP_TOKEN` | rentetan rawak 32+ aksara, sekali guna | jana sendiri |
 
+| `EMAIL_PROVIDER` | `resend` atau `brevo` (boleh jenis Text) | G2 |
+| `EMAIL_API_KEY` | kunci API penyedia emel | G2 |
+| `EMAIL_FROM` | contoh `e-Takmir <noreply@domain-anda.my>` (boleh jenis Text) | G2 |
+
 **Jangan** tetapkan `BAYARCASH_MOCK_URL`, `DRIVE_MOCK_URL` atau `DRIVE_REFRESH_TOKEN` di Cloudflare (untuk ujian tempatan sahaja).
 Selepas tambah secrets, Worker deploy semula secara automatik.
+
+---
+
+## Bahagian G2: Penyedia emel (untuk jemputan dan lupa kata laluan)
+
+Worker Cloudflare tidak boleh menghantar emel terus, jadi sistem guna API penyedia emel. Sistem menyokong **Resend** dan **Brevo**. Pilih satu. Tanpa bahagian ini sistem tetap berfungsi: guru diaktifkan dengan kod WhatsApp dan butang "Lupa kata laluan" disembunyikan.
+
+Syarat dan had percuma penyedia berubah-ubah dan belum disemak untuk panduan ini. Semak halaman harga dan dokumentasi mereka sebelum memilih.
+
+1. Daftar akaun di penyedia pilihan (resend.com atau brevo.com) guna email persatuan.
+2. **Alamat penghantar.** Supaya emel masuk ke inbox guru (bukan spam) dan boleh dihantar kepada sesiapa, penyedia biasanya mahu anda mengesahkan **domain** (tambah rekod DNS SPF dan DKIM di Cloudflare DNS). Itu sebabnya domain disyorkan untuk go-live. Untuk demo, banyak penyedia benarkan hantar ke emel anda sendiri tanpa domain; semak had penyedia.
+3. Cipta **API key** dan salin ke pengurus kata laluan.
+4. Di Cloudflare tambah `EMAIL_PROVIDER`, `EMAIL_API_KEY` dan `EMAIL_FROM` (jadual Bahagian G). Alamat dalam `EMAIL_FROM` mesti alamat yang disahkan di penyedia.
+5. Deploy semula, buka **Tetapan > Emel**: status patut "Aktif". Taip emel anda dan tekan **Hantar emel ujian**.
+6. Jika ralat: semak kunci API, alamat penghantar yang disahkan, dan log penyedia.
+
+Kod untuk Resend dan Brevo ditulis mengikut dokumentasi API awam mereka dan diuji dengan penyedia tiruan sahaja. **Belum diuji dengan akaun penyedia sebenar**; emel ujian di langkah 5 ialah ujian pertama yang sebenar.
 
 ---
 
@@ -136,7 +157,10 @@ Selepas tambah secrets, Worker deploy semula secara automatik.
 3. **Jana jadual** setiap tahun (S-17 > Jana). Selamat diulang; tidak menimpa status bayaran.
 4. **Bayaran lama** (S-18): Excel No. IC, Tahun, Bulan (kosong = tahunan), Jumlah (RM), Tarikh Bayar, Kaedah, Rujukan. Semak jumlah import sepadan dengan rekod bendahari (laporan Kutipan, kaedah Import).
 5. **Pengecualian** (S-09): tandakan bulan dikecualikan dengan catatan jika ada.
-6. **Akaun guru** (S-26 Urus Pengguna): jana kod aktivasi, eksport CSV, hantar kod kepada setiap guru melalui WhatsApp peribadi. Kod sah 7 hari, sekali guna.
+6. **Akaun guru** (S-26 Urus Pengguna):
+   - **Ada emel** (lajur Emel dalam fail import, atau diisi di profil guru oleh admin/Setiausaha): tekan **Jemput semua yang belum dijemput**. Setiap guru dapat emel dengan pautan (sah 7 hari, sekali guna) untuk memilih kata laluan sendiri.
+   - **Tiada emel**: jana kod aktivasi, eksport CSV, hantar melalui WhatsApp (sah 7 hari, sekali guna). Gunakan penapis "Tiada akaun & tiada emel" untuk mengumpul emel yang tinggal.
+   - Selepas itu guru yang lupa kata laluan boleh minta pautan sendiri di skrin log masuk.
 7. Lantik role: YDP, Setiausaha, Bendahari (selepas mereka aktifkan akaun guru masing-masing). **Disyorkan dua Bendahari** (Bendahari dan Penolong) kerana bendahari tidak boleh meluluskan bayaran atau mengesahkan tuntutan sendiri.
 
 ---
@@ -171,6 +195,7 @@ Tanda setiap satu:
 | Setiap tahun | Semak kadar yuran tahun baharu (S-17) dan jana jadual. Tambah tahun dalam `fee_rates` jika melebihi 2027 (perlu pembangun). |
 | Tukar AJK | Admin tukar role di S-26. Role lama hilang serta-merta (sesi ditamatkan). |
 | Drive terputus (mesej "Storan fail belum disambung atau kebenaran telah ditarik balik") | Admin: Tetapan > Storan fail > Sambung semula dengan akaun persatuan yang sama. Punca biasa: akses app dibuang di myaccount.google.com, kata laluan akaun Google persatuan ditukar, atau app masih status Testing. |
+| Emel tidak sampai | Tetapan > Emel > Hantar emel ujian. Semak folder spam, kunci API, alamat penghantar yang disahkan, dan rekod DNS (SPF/DKIM) domain. |
 | Jika kebocoran disyaki | Cloud Console: OAuth client > Add secret, kemas kini `DRIVE_CLIENT_SECRET` di Cloudflare, padam secret lama, Sambung semula Drive di Tetapan; jana semula token Bayarcash, minta semua pengguna log keluar semua peranti. Rujuk prosedur makluman PDPA persatuan. |
 
 ---
@@ -182,6 +207,6 @@ npm install
 # .dev.vars (tidak di-commit) untuk ujian: BAYARCASH_ENV=mock, BAYARCASH_MOCK_URL=http://127.0.0.1:8791/v3/,
 # BAYARCASH_API_TOKEN=mock-token, BAYARCASH_API_SECRET_KEY=<apa-apa>, BAYARCASH_PORTAL_KEY=<apa-apa>,
 # DRIVE_MOCK_URL=http://127.0.0.1:8790, DRIVE_CLIENT_SECRET=<sama dengan tests/mock-google.mjs>,
-# DRIVE_REFRESH_TOKEN=<token statik mock>, GOOGLE_CLIENT_ID=<apa-apa>, SETUP_TOKEN=<apa-apa>
+# DRIVE_REFRESH_TOKEN=<token statik mock>, EMAIL_PROVIDER=mock, EMAIL_MOCK_URL=http://127.0.0.1:8792, EMAIL_FROM=e-Takmir <noreply@contoh.invalid>, GOOGLE_CLIENT_ID=<apa-apa>, SETUP_TOKEN=<apa-apa>
 npm test        # reset DB, mula pelayan + mock Google + mock Bayarcash, jalankan Fasa 0-9, Drive dan pentest
 ```
