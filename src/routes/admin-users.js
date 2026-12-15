@@ -51,7 +51,7 @@ export async function listUsers(request, env) {
       ORDER BY d.id, m.nama
       LIMIT ${PAGE} OFFSET ${(page - 1) * PAGE}`
   ).bind(now, ...binds).all();
-  return json({ ok: true, emel_sedia: emailReady(env), page, per_page: PAGE, total: total.n, items: rows.results.map((r) => ({ ...r, aktif: r.aktif === null ? null : !!r.aktif, ada_kata_laluan: !!r.ada_kata_laluan, ada_gmail: !!r.email })) });
+  return json({ ok: true, emel_sedia: await emailReady(env), page, per_page: PAGE, total: total.n, items: rows.results.map((r) => ({ ...r, aktif: r.aktif === null ? null : !!r.aktif, ada_kata_laluan: !!r.ada_kata_laluan, ada_gmail: !!r.email })) });
 }
 
 /** Akaun yang tidak dipautkan kepada rekod guru (cth admin pertama). */

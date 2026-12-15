@@ -102,29 +102,55 @@ Worker > **Settings** > **Variables and Secrets** > **Add** (jenis **Secret**, k
 | `BAYARCASH_PORTAL_KEY` | portal key | F1 |
 | `SETUP_TOKEN` | rentetan rawak 32+ aksara, sekali guna | jana sendiri |
 
-| `EMAIL_PROVIDER` | `resend` atau `brevo` (boleh jenis Text) | G2 |
-| `EMAIL_API_KEY` | kunci API penyedia emel | G2 |
-| `EMAIL_FROM` | contoh `e-Takmir <noreply@domain-anda.my>` (boleh jenis Text) | G2 |
+| `EMAIL_PROVIDER` | **Pilihan.** Hanya jika guna `resend` atau `brevo`. Kosongkan jika guna Gmail. | G2 |
+| `EMAIL_API_KEY` | Pilihan, hanya Resend/Brevo | G2 |
+| `EMAIL_FROM` | Pilihan, hanya Resend/Brevo. Contoh `e-Takmir <noreply@domain-anda.my>` | G2 |
 
 **Jangan** tetapkan `BAYARCASH_MOCK_URL`, `DRIVE_MOCK_URL` atau `DRIVE_REFRESH_TOKEN` di Cloudflare (untuk ujian tempatan sahaja).
 Selepas tambah secrets, Worker deploy semula secara automatik.
 
 ---
 
-## Bahagian G2: Penyedia emel (untuk jemputan dan lupa kata laluan)
+## Bahagian G2: Emel (untuk jemputan dan lupa kata laluan)
 
-Worker Cloudflare tidak boleh menghantar emel terus, jadi sistem guna API penyedia emel. Sistem menyokong **Resend** dan **Brevo**. Pilih satu. Tanpa bahagian ini sistem tetap berfungsi: guru diaktifkan dengan kod WhatsApp dan butang "Lupa kata laluan" disembunyikan.
+Worker Cloudflare tidak boleh menghantar emel SMTP terus. Sistem menyokong tiga cara. Tanpa bahagian ini sistem tetap berfungsi: guru diaktifkan dengan kod WhatsApp dan pautan "Lupa kata laluan" disembunyikan.
 
-Syarat dan had percuma penyedia berubah-ubah dan belum disemak untuk panduan ini. Semak halaman harga dan dokumentasi mereka sebelum memilih.
+| Cara | Kos | Secret baharu | Sesuai untuk |
+|------|-----|---------------|--------------|
+| **Gmail API** (lalai) | Percuma | Tiada | Demo dan persatuan kecil. Emel keluar dari akaun Google persatuan. |
+| Resend / Brevo | Semak harga semasa | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Bila domain sudah ada dan mahu deliverability lebih baik. |
 
-1. Daftar akaun di penyedia pilihan (resend.com atau brevo.com) guna email persatuan.
-2. **Alamat penghantar.** Supaya emel masuk ke inbox guru (bukan spam) dan boleh dihantar kepada sesiapa, penyedia biasanya mahu anda mengesahkan **domain** (tambah rekod DNS SPF dan DKIM di Cloudflare DNS). Itu sebabnya domain disyorkan untuk go-live. Untuk demo, banyak penyedia benarkan hantar ke emel anda sendiri tanpa domain; semak had penyedia.
-3. Cipta **API key** dan salin ke pengurus kata laluan.
-4. Di Cloudflare tambah `EMAIL_PROVIDER`, `EMAIL_API_KEY` dan `EMAIL_FROM` (jadual Bahagian G). Alamat dalam `EMAIL_FROM` mesti alamat yang disahkan di penyedia.
-5. Deploy semula, buka **Tetapan > Emel**: status patut "Aktif". Taip emel anda dan tekan **Hantar emel ujian**.
-6. Jika ralat: semak kunci API, alamat penghantar yang disahkan, dan log penyedia.
+Jika `EMAIL_PROVIDER` tidak ditetapkan, sistem guna Gmail apabila ia telah disambung. Jika `EMAIL_PROVIDER` ditetapkan (resend/brevo), Gmail tidak digunakan.
 
-Kod untuk Resend dan Brevo ditulis mengikut dokumentasi API awam mereka dan diuji dengan penyedia tiruan sahaja. **Belum diuji dengan akaun penyedia sebenar**; emel ujian di langkah 5 ialah ujian pertama yang sebenar.
+### Cara 1: Gmail API (langkah demi langkah)
+
+Prasyarat: Bahagian D dan E selesai, dan `GOOGLE_CLIENT_ID` serta `DRIVE_CLIENT_SECRET` sudah ada di Cloudflare (Bahagian G).
+
+1. **Aktifkan Gmail API.** Cloud Console > projek yang sama > **APIs & Services** > **Library** > cari **Gmail API** > **Enable**.
+2. **Tambah scope.** **Google Auth Platform** > **Data Access** > **Add or remove scopes** > tanda `.../auth/gmail.send` ("Send email on your behalf") > **Update** > **Save**. Jangan pilih scope Gmail lain.
+3. **Pastikan status "In production".** **Audience** > jika masih "Testing", tekan **Publish app**. Jika kekal Testing, Google tamatkan kebenaran selepas 7 hari dan emel berhenti. Dalam mod ini Google akan papar amaran "Google hasn't verified this app" semasa anda memberi kebenaran: tekan **Advanced** > **Go to e-Takmir (unsafe)**. Ini normal untuk app sendiri yang tidak diverifikasi.
+4. **Redirect URI.** Tiada tambahan: sambungan Gmail guna alamat `/api/drive/callback` yang sama seperti Drive (Bahagian E3).
+5. **Sambung.** Log masuk sebagai admin > **Tetapan > Emel** > **Sambung Gmail**. Pilih akaun Google persatuan, tekan Allow/Benarkan untuk "Send email on your behalf". Anda dikembalikan ke Tetapan dengan mesej berjaya.
+6. **Uji.** Taip emel anda sendiri > **Hantar emel ujian**. Semak inbox dan folder spam.
+7. Mula guna: isi emel guru (import dengan lajur Emel atau di profil guru), kemudian **Urus Pengguna > Jemput semua**.
+
+Nota Gmail:
+- Emel keluar daripada alamat Gmail yang disambung. Nama paparan ialah nama persatuan dalam Tetapan.
+- Had harian Gmail terpakai (dari ingatan, belum disahkan: sekitar 500 untuk Gmail biasa, lebih untuk Workspace). Jangan jemput ratusan guru dalam sehari; "Jemput semua" boleh diteruskan esok untuk yang tinggal.
+- Pilih akaun Google RASMI persatuan, bukan akaun peribadi. Menukar akaun kemudian: **Putuskan Gmail** lalu sambung semula.
+- Jika emel berhenti sampai dan mesej "belum disambung" muncul, kebenaran ditarik balik atau tamat: tekan **Sambung semula Gmail**.
+
+### Cara 2: Resend atau Brevo
+
+Syarat dan had percuma penyedia berubah dan belum disemak. Semak halaman harga mereka.
+
+1. Daftar akaun (resend.com atau brevo.com) guna email persatuan.
+2. Sahkan **domain** (rekod DNS SPF dan DKIM di Cloudflare DNS) supaya emel masuk inbox dan boleh dihantar kepada sesiapa.
+3. Cipta **API key** dan simpan di pengurus kata laluan.
+4. Di Cloudflare tambah `EMAIL_PROVIDER`, `EMAIL_API_KEY` dan `EMAIL_FROM` (jadual Bahagian G). Alamat dalam `EMAIL_FROM` mesti alamat yang disahkan.
+5. Deploy semula, buka **Tetapan > Emel**: status "Aktif". Hantar emel ujian.
+
+Semua penyedia diuji dengan mock sahaja. **Belum diuji dengan akaun sebenar**; emel ujian ialah ujian pertama yang sebenar.
 
 ---
 

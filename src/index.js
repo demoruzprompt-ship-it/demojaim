@@ -19,7 +19,7 @@ import { createComplaint, listComplaints, getComplaint, updateComplaint } from '
 import { createClaim, updateClaim, addAttachment, removeAttachment, listClaims, getClaim, actOnClaim, listClaimTypes, createClaimType, updateClaimType } from './routes/claims.js';
 import { getSettings, putSettings } from './routes/settings.js';
 import { lupaKataLaluan, semakPautan, tetapSemula, hantarJemputan, ujiEmel, statusEmel } from './routes/email-auth.js';
-import { getDriveStatus, startConnect, connectCallback, disconnect } from './routes/drive-connect.js';
+import { getDriveStatus, startConnect, connectCallback, disconnect, startGmailConnect, getGmailStatus, disconnectGmail } from './routes/drive-connect.js';
 import { semakResit, waReminder } from './routes/addons.js';
 import { listMembers, getMember, createMember, updateMember, importMembers, listImportBatches } from './routes/members.js';
 
@@ -124,6 +124,9 @@ const routes = [
   ['POST', /^\/api\/drive\/sambung$/, startConnect],
   ['GET', /^\/api\/drive\/callback$/, connectCallback],
   ['POST', /^\/api\/drive\/putus$/, disconnect],
+  ['GET', /^\/api\/gmail\/status$/, getGmailStatus],
+  ['POST', /^\/api\/gmail\/sambung$/, startGmailConnect],
+  ['POST', /^\/api\/gmail\/putus$/, disconnectGmail],
 
   // Fasa 8: Laporan, audit log (F-13, F-15)
   ['GET', /^\/api\/reports$/, listReports],

@@ -41,7 +41,7 @@ export async function renderTetapan(main, ctx) {
       h('button', { class: 'btn btn-secondary btn-sm', onclick: () => typeModal(x, loadTypes) }, 'Ubah'))));
   }
   const emel = h('section', { class: 'card mt' });
-  renderEmel(emel);
+  renderEmel(emel, new URLSearchParams(location.hash.split('?')[1] || ''));
   const drive = h('section', { class: 'card mt' });
   renderDrive(drive, new URLSearchParams(location.hash.split('?')[1] || ''));
   mount(main, h('h1', {}, 'Tetapan Sistem'), drive, emel, form,
@@ -115,22 +115,49 @@ async function renderDrive(box, params) {
     st.disediakan ? h('div', { class: 'actions' }, sambung, st.tersambung ? uji : null, st.sumber === 'aplikasi' ? putus : null) : null);
 }
 
-// Emel: status penyedia, liputan emel guru, emel ujian. Kunci API tidak pernah dipaparkan.
-async function renderEmel(box) {
+// Emel: status penyedia, sambungan Gmail, liputan emel guru, emel ujian. Kunci API dan token tidak pernah dipaparkan.
+async function renderEmel(box, params) {
   const alert = alertBox();
+  const hasil = params ? params.get('gmail') : null;
+  if (hasil) {
+    if (hasil === 'ok') alert.show('Gmail berjaya disambung. Hantar emel ujian untuk pastikan ia berfungsi.', 'success');
+    else alert.show(params.get('sebab') || 'Sambungan Gmail gagal. Cuba lagi.');
+    history.replaceState(null, '', '#/tetapan');
+  }
   let st;
   try { st = await api('/admin/emel'); } catch (e) { mount(box, h('h2', {}, 'Emel'), h('p', { class: 'caption' }, e.message)); return; }
+  const g = st.gmail || {};
   const kepada = h('input', { class: 'input', type: 'email', placeholder: 'Emel untuk ujian', 'aria-label': 'Emel untuk ujian', maxlength: 250 });
   const uji = h('button', { class: 'btn btn-secondary btn-sm' }, 'Hantar emel ujian');
   uji.onclick = () => busy(uji, async () => {
     try { await api('/admin/emel-uji', { method: 'POST', body: { kepada: kepada.value } }); alert.show('Emel ujian dihantar. Semak peti masuk dan folder spam.', 'success'); }
     catch (e) { alert.show(e.message); }
   });
+  const sambung = h('button', { class: 'btn btn-primary btn-sm' }, g.tersambung ? 'Sambung semula Gmail' : 'Sambung Gmail');
+  sambung.onclick = () => busy(sambung, async () => {
+    try { const r = await api('/gmail/sambung', { method: 'POST', body: {} }); location.href = r.url; }
+    catch (e) { alert.show(e.message); }
+  });
+  const putus = h('button', { class: 'btn btn-secondary btn-sm' }, 'Putuskan Gmail');
+  putus.onclick = () => {
+    if (!confirm('Putuskan Gmail? Emel jemputan dan lupa kata laluan akan berhenti sehingga disambung semula.')) return;
+    busy(putus, async () => {
+      try { await api('/gmail/putus', { method: 'POST', body: { sahkan: true } }); toast('Gmail diputuskan.'); box.replaceChildren(); renderEmel(box); }
+      catch (e) { alert.show(e.message); }
+    });
+  };
+  const lain = st.sedia && st.penyedia !== 'gmail';
   mount(box,
-    h('div', { class: 'page-head' }, h('h2', {}, 'Emel (jemputan dan lupa kata laluan)'), st.sedia ? badge(`Aktif (${st.penyedia})`, 'success') : badge('Belum dikonfigurasi', 'warning')),
+    h('div', { class: 'page-head' }, h('h2', {}, 'Emel (jemputan dan lupa kata laluan)'), st.sedia ? badge(`Aktif (${st.penyedia})`, 'success') : badge('Belum disambung', 'warning')),
     alert,
+    st.sedia && st.akaun ? h('p', {}, 'Dihantar dari akaun: ', h('strong', {}, st.akaun)) : null,
     st.sedia
       ? h('p', { class: 'caption' }, `Guru aktif yang ada emel dalam rekod: ${st.ada_emel} daripada ${st.jumlah}. Sudah dijemput: ${st.dijemput}. Guru tanpa emel masih boleh diaktifkan dengan kod WhatsApp.`)
-      : h('p', { class: 'caption' }, 'Tetapkan secret EMAIL_PROVIDER, EMAIL_API_KEY dan EMAIL_FROM di Cloudflare (lihat DEPLOY.md, Bahagian G2). Selagi belum, guru diaktifkan dengan kod aktivasi WhatsApp dan butang "Lupa kata laluan" disembunyikan.'),
-    st.sedia ? h('div', { class: 'toolbar' }, kepada, uji) : null);
+      : h('p', { class: 'caption' }, 'Sambung akaun Gmail persatuan untuk menghantar emel jemputan dan lupa kata laluan. Selagi belum, guru diaktifkan dengan kod aktivasi WhatsApp dan pautan "Lupa kata laluan" disembunyikan.'),
+    !g.disediakan ? h('p', { class: 'caption' }, 'Secret DRIVE_CLIENT_SECRET dan GOOGLE_CLIENT_ID belum ditetapkan di Cloudflare (DEPLOY.md, Bahagian D).')
+      : lain ? h('p', { class: 'caption' }, `Penyedia ${st.penyedia} ditetapkan melalui secret EMAIL_PROVIDER, jadi Gmail tidak digunakan. Buang secret itu untuk guna Gmail.`)
+      : h('div', {},
+        h('p', { class: 'caption' }, 'Guna akaun Gmail/Google RASMI persatuan. Pastikan alamat ini didaftarkan di Google Cloud Console (Authorized redirect URI): ', h('code', { style: 'word-break: break-all' }, st.redirect_uri)),
+        h('div', { class: 'actions' }, sambung, g.tersambung ? putus : null)),
+    st.sedia ? h('div', { class: 'toolbar mt' }, kepada, uji) : null);
 }

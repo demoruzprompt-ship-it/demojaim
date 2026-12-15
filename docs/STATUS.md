@@ -71,7 +71,7 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
     - Pendaftaran sendiri hanya ke emel yang **sudah ada dalam rekod** (diisi admin/SU atau import). Guru tidak boleh mendaftar dengan emel sendiri hanya dengan IC kerana IC bukan rahsia.
     - "Lupa kata laluan": respons sama tepat sama ada IC wujud atau tidak (kerja emel dibuat selepas respons), had 5 permintaan/IC dan 15/IP dalam tetingkap sama, serta maksimum 3 emel reset sejam untuk satu guru (anti bom emel). Selepas reset semua sesi lama ditamatkan. Tukar emel dalam rekod membatalkan pautan yang belum digunakan.
     - Jemputan pukal diproses 20 guru setiap panggilan (had subrequest Worker pelan percuma); skrin Urus Pengguna mengulang automatik.
-    - Penyedia: Resend atau Brevo melalui API (secrets `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`). **Belum diuji dengan penyedia sebenar**; hanya penyedia tiruan.
+    - Penyedia: **Gmail API** (lalai; admin sambung akaun Google di Tetapan > Emel, scope `gmail.send`, tiada secret baharu) atau Resend/Brevo (secrets `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`). **Belum diuji dengan akaun sebenar**; hanya mock.
     - **Risiko baki:** guru boleh menukar emel sendiri dalam profil (tanpa pengesahan emel baharu). Jika akaun guru dirampas semasa log masuk, penyerang boleh menukar emel ke miliknya. Penambahbaikan seterusnya: sahkan emel baharu melalui pautan sebelum ia dipakai untuk reset.
 
 ## Perlu tindakan/keputusan client
@@ -81,5 +81,5 @@ Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; ma
 - Senarai guru (Excel) dan rekod bayaran lama.
 - Teks notis privasi, tempoh simpanan data, pegawai perlindungan data.
 - Akaun Bayarcash merchant persatuan, akaun Google persatuan (pemilik projek Cloud Console dan Drive), domain.
-- Emel guru (belum ada dalam data sekarang) dan penyedia emel (Resend atau Brevo); domain disyorkan untuk kebolehhantaran emel.
+- Emel guru (belum ada dalam data sekarang) dan sambungan emel (Gmail API atau Resend/Brevo); domain disyorkan untuk kebolehhantaran emel jika guna Resend/Brevo.
 - Sama ada F-18/F-19 (add-on) diterima atau dimatikan.

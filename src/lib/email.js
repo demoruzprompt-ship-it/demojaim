@@ -1,6 +1,8 @@
-// Penghantaran emel melalui API penyedia (Resend atau Brevo). Worker tidak boleh menghantar SMTP terus.
-// Secrets: EMAIL_PROVIDER (resend|brevo), EMAIL_API_KEY, EMAIL_FROM ("Nama <alamat@domain>" atau "alamat@domain").
+// Penghantaran emel melalui API penyedia. Worker tidak boleh menghantar SMTP terus.
+// 1) Gmail API (lalai bila tiada EMAIL_PROVIDER): admin sambung akaun Google di Tetapan > Emel. Tiada secret emel diperlukan.
+// 2) Resend / Brevo: EMAIL_PROVIDER (resend|brevo), EMAIL_API_KEY, EMAIL_FROM ("Nama <alamat@domain>" atau "alamat@domain").
 // Mod ujian: EMAIL_PROVIDER=mock dengan EMAIL_MOCK_URL (hanya localhost).
+import { gmailStatus, gmailSend } from './gmail.js';
 
 function mockBase(env) {
   const u = env.EMAIL_MOCK_URL;
@@ -14,7 +16,17 @@ export function emailConfig(env) {
   if ((provider === 'resend' || provider === 'brevo') && env.EMAIL_API_KEY && from) return { provider, from, key: env.EMAIL_API_KEY };
   return null;
 }
-export const emailReady = (env) => !!emailConfig(env);
+/** Penyedia aktif: EMAIL_PROVIDER yang dinyatakan; jika kosong, Gmail jika sudah disambung. Pulangkan { provider, akaun } atau null. */
+export async function emailActive(env) {
+  const p = String(env.EMAIL_PROVIDER || '').toLowerCase();
+  if (p === '' || p === 'gmail') {
+    const g = await gmailStatus(env);
+    return g.disediakan && g.tersambung ? { provider: 'gmail', akaun: g.akaun } : null;
+  }
+  const c = emailConfig(env);
+  return c ? { provider: c.provider, akaun: null } : null;
+}
+export const emailReady = async (env) => !!(await emailActive(env));
 
 /** "Nama <a@b.com>" -> { name, email } */
 export function parseFrom(from) {
@@ -42,6 +54,9 @@ export function buildRequest(env, { to, subject, text, html }) {
 /** Hantar satu emel. Pulangkan true/false; tidak melontar dan tidak mencatat alamat penerima. */
 export async function sendEmail(env, msg) {
   if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(msg.to)) return false;
+  const a = await emailActive(env);
+  if (!a) return false;
+  if (a.provider === 'gmail') return gmailSend(env, msg);
   const r = buildRequest(env, msg);
   if (!r) return false;
   try {

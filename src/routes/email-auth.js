@@ -7,7 +7,8 @@ import { requireAuth, newSession, getSession, meView } from '../lib/session.js';
 import { normalizeIc, isValidIc, clientIp, maskIc, nowIso, addMinutes, normEmail } from '../lib/util.js';
 import { auditStmt, audit } from '../lib/audit.js';
 import { assertNotBlocked, recordFailure, cleanupExpired } from '../lib/ratelimit.js';
-import { emailReady, emailConfig, sendEmail, linkEmail } from '../lib/email.js';
+import { emailReady, emailActive, sendEmail, linkEmail } from '../lib/email.js';
+import { gmailStatus } from '../lib/gmail.js';
 import { validatePassword } from './auth.js';
 
 const TEMPOH = { jemputan: { min: 7 * 24 * 60, teks: '7 hari' }, reset: { min: 30, teks: '30 minit' } };
@@ -46,7 +47,7 @@ export async function lupaKataLaluan(request, env, _m, ctx) {
   const body = await readJson(request, 4 * 1024);
   const ic = normalizeIc(body.ic);
   if (!isValidIc(ic)) throw bad('No. IC mesti 12 digit tanpa sengkang.');
-  if (!emailReady(env)) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum diaktifkan. Sila minta kod aktivasi daripada admin.');
+  if (!(await emailReady(env))) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum diaktifkan. Sila minta kod aktivasi daripada admin.');
   const icKey = `lupa:${ic}`; const ipKey = `lupa|ip:${ip}`;
   await assertNotBlocked(env, [icKey, ipKey]);
   // Setiap permintaan dikira (bukan hanya kegagalan) untuk menghalang bom emel.
@@ -136,7 +137,7 @@ export async function tetapSemula(request, env) {
 /** Body: { member_ids: [...] } atau { belum_dijemput: true, kursor?: id }. Maks 20 setiap panggilan. */
 export async function hantarJemputan(request, env) {
   const s = await requireAuth(request, env, ['admin']);
-  if (!emailReady(env)) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum dikonfigurasi (lihat Tetapan > Emel).');
+  if (!(await emailReady(env))) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum dikonfigurasi (lihat Tetapan > Emel).');
   const b = await readJson(request, 16 * 1024);
   const origin = new URL(request.url).origin;
   let members; let kursor = null;
@@ -172,12 +173,12 @@ export async function hantarJemputan(request, env) {
 // ---------- Status emel (admin) ----------
 export async function statusEmel(request, env) {
   await requireAuth(request, env, ['admin']);
-  const c = emailConfig(env);
+  const c = await emailActive(env);
   const stat = await env.DB.prepare(`SELECT
       (SELECT COUNT(*) FROM members WHERE status = 'Aktif') AS jumlah,
       (SELECT COUNT(*) FROM members WHERE status = 'Aktif' AND email IS NOT NULL AND email != '') AS ada_emel,
       (SELECT COUNT(DISTINCT member_id) FROM activation_codes WHERE created_by = 'emel:jemputan') AS dijemput`).first();
-  return json({ ok: true, sedia: !!c, penyedia: c ? c.provider : null, ...stat });
+  return json({ ok: true, sedia: !!c, penyedia: c ? c.provider : null, akaun: c ? c.akaun : null, gmail: await gmailStatus(env), redirect_uri: new URL(request.url).origin + '/api/drive/callback', ...stat });
 }
 
 // ---------- Emel ujian (admin) ----------
@@ -186,13 +187,13 @@ export async function ujiEmel(request, env) {
   const b = await readJson(request, 4 * 1024);
   const em = normEmail(b.kepada);
   if (em.error || !em.value) throw bad('Masukkan alamat emel yang sah.');
-  if (!emailReady(env)) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum dikonfigurasi.');
+  if (!(await emailReady(env))) throw new HttpError(503, 'EMEL_TIADA', 'Penghantaran emel belum dikonfigurasi.');
   const key = `emeluji:${s.user_id}`;
   await assertNotBlocked(env, [key]);
   await recordFailure(env, key, 5);
   const ok = await sendEmail(env, { to: em.value, subject: 'Ujian emel e-Takmir', text: 'Emel ujian dari e-Takmir. Jika anda menerima ini, penghantaran emel berfungsi.',
     html: '<p>Emel ujian dari e-Takmir. Jika anda menerima ini, penghantaran emel berfungsi.</p>' });
   await audit(env, { user_id: s.user_id, tindakan: ok ? 'EMEL_UJI' : 'EMEL_GAGAL', entiti: 'settings', ringkasan: 'emel ujian', ip: s.ip });
-  if (!ok) throw new HttpError(502, 'EMEL_GAGAL', 'Penyedia emel menolak permintaan. Semak EMAIL_API_KEY, EMAIL_FROM dan pengesahan penghantar/domain.');
+  if (!ok) throw new HttpError(502, 'EMEL_GAGAL', 'Penyedia emel menolak permintaan. Gmail: sambung semula akaun di Tetapan. Resend/Brevo: semak EMAIL_API_KEY, EMAIL_FROM dan pengesahan penghantar/domain.');
   return json({ ok: true });
 }

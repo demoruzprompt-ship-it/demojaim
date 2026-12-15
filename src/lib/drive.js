@@ -18,9 +18,9 @@ function mockBase(env) {
 export function urls(env) {
   const m = mockBase(env);
   return m
-    ? { auth: m + '/o/oauth2/v2/auth', token: m + '/token', revoke: m + '/revoke', api: m + '/drive/v3', upload: m + '/upload/drive/v3' }
+    ? { auth: m + '/o/oauth2/v2/auth', token: m + '/token', revoke: m + '/revoke', api: m + '/drive/v3', upload: m + '/upload/drive/v3', gmail: m + '/gmail/v1' }
     : { auth: 'https://accounts.google.com/o/oauth2/v2/auth', token: 'https://oauth2.googleapis.com/token', revoke: 'https://oauth2.googleapis.com/revoke',
-        api: 'https://www.googleapis.com/drive/v3', upload: 'https://www.googleapis.com/upload/drive/v3' };
+        api: 'https://www.googleapis.com/drive/v3', upload: 'https://www.googleapis.com/upload/drive/v3', gmail: 'https://gmail.googleapis.com/gmail/v1' };
 }
 export const clientId = (env) => env.DRIVE_CLIENT_ID || env.GOOGLE_CLIENT_ID || '';
 export const driveSetupReady = (env) => !!(clientId(env) && env.DRIVE_CLIENT_SECRET);
@@ -39,7 +39,7 @@ export async function sealToken(env, token) {
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(env), new TextEncoder().encode(token));
   return `v1.${toB64Url(iv)}.${toB64Url(ct)}`;
 }
-async function openToken(env, sealed) {
+export async function openToken(env, sealed) {
   const [v, iv, ct] = String(sealed).split('.');
   if (v !== 'v1') return null;
   try {

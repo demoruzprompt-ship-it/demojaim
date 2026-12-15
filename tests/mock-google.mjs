@@ -15,6 +15,7 @@ const refresh = new Map([[STATIC_RT, { email: DEFAULT_EMAIL, scope: `openid emai
 const access = new Map();     // at -> { email, rt }
 const files = new Map();      // id -> { name, mime, parents, owner, trashed, data(Buffer), folder }
 
+let gmailBox = []; let gmailTolak = 0;
 const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const send = (res, status, obj, headers = {}) => { res.writeHead(status, { 'Content-Type': 'application/json', ...headers }); res.end(JSON.stringify(obj)); };
 const gerr = (res, status, message) => send(res, status, { error: { code: status, message } });
@@ -98,6 +99,21 @@ http.createServer(async (req, res) => {
     if (r) r.revoked = true;
     return send(res, r ? 200 : 400, {});
   }
+
+  // ---- Gmail API (messages.send) ----
+  if (p === '/gmail/v1/users/me/messages/send' && req.method === 'POST') {
+    const at = (req.headers.authorization || '').replace(/^Bearer /, '');
+    const a = access.get(at); const r = a && refresh.get(a.rt);
+    if (!r || r.revoked) return gerr(res, 401, 'Invalid Credentials');
+    if (!String(r.scope).includes('gmail.send')) return gerr(res, 403, 'Request had insufficient authentication scopes.');
+    if (gmailTolak > 0) { gmailTolak--; return gerr(res, 500, 'Backend Error (ujian)'); }
+    const raw = Buffer.from(String(JSON.parse(body.toString()).raw || ''), 'base64url').toString('utf8');
+    gmailBox.push({ akaun: a.email, raw, masa: Date.now() });
+    return send(res, 200, { id: 'g' + gmailBox.length, threadId: 't' + gmailBox.length, labelIds: ['SENT'] });
+  }
+  if (p === '/_gmail_outbox') return send(res, 200, gmailBox);
+  if (p === '/_gmail_reset' && req.method === 'POST') { gmailBox = []; gmailTolak = 0; return send(res, 200, {}); }
+  if (p === '/_gmail_gagal' && req.method === 'POST') { gmailTolak = Number(url.searchParams.get('n') || 1); return send(res, 200, {}); }
 
   // ---- Kawalan ujian ----
   if (p === '/_stats') {
