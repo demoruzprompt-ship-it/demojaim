@@ -93,7 +93,7 @@ mkdirSync(PERSIST, { recursive: true });
 for (const f of ['db/schema.sql', 'db/demo.sql', 'db/seed.sql']) sqlFile(f);
 
 const ahli = janaAhli();
-const st = [];
+const st = [`INSERT INTO demo_meta (kunci, nilai) VALUES ('demo_db', '1')`]; // penanda: pengawal demo hanya menyentuh DB bertanda
 for (const d of DEMO) {
   st.push(`INSERT INTO members (id, ic_no, nama, daerah_id, no_telefon, email, sekolah, jawatan, tarikh_mula_yuran, created_at, updated_at) VALUES (${q(d[2])}, ${q(d[4])}, ${q(d[3])}, ${d[5]}, ${q('0136' + d[4].slice(-6))}, ${q(d[0] + '@contoh.test')}, ${q(pilih(SEKOLAH))}, ${q(d[7])}, '2024-01-01', '2026-01-05T01:00:00Z', '2026-01-05T01:00:00Z')`);
   st.push(`INSERT INTO users (id, member_id, role, nama_paparan, ic_no, email, aktif, must_change_password, created_at) VALUES (${q(d[1])}, ${q(d[2])}, ${q(d[6])}, ${q(d[3])}, ${q(d[4])}, ${q(d[0] + '@contoh.test')}, 1, 0, '2026-01-05T01:00:00Z')`);

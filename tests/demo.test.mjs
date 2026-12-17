@@ -1,9 +1,24 @@
 // Ujian mod DEMO. Dua mod:
 //   node tests/demo.test.mjs biasa  -> terhadap pelayan BIASA (tanpa DEMO_MODE): semua ciri demo mesti tiada.
 //   BASE=http://127.0.0.1:8797 node tests/demo.test.mjs  -> terhadap Worker demo (DEMO_MODE=1, DB kosong).
-import { Client, assert, ok, done, BASE, png1x1, PDF_B64 } from './lib.mjs';
+import { Client, assert, ok, done, BASE, png1x1, PDF_B64, sql } from './lib.mjs';
 
 const mod = process.argv[2] || 'demo';
+
+if (mod === 'guard') {
+  // Worker DEMO_MODE=1 yang tersilap diikat pada DB SEBENAR (ada pengguna/ahli, tiada penanda demo): mesti enggan dan tidak memadam apa-apa.
+  console.log('Demo: pengawal DB bukan-demo');
+  const before = sql('SELECT (SELECT COUNT(*) FROM members) AS m, (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM payments) AS p')[0];
+  assert.ok(before.m > 0 && before.u > 0, 'DB ujian mesti ada data');
+  const c = new Client();
+  let r = await c.get('/api/config'); assert.equal(r.status, 503); assert.equal(r.data.kod, 'DEMO_BUKAN_DB_DEMO'); ok('API demo enggan pada DB bukan-demo (503)');
+  r = await c.post('/api/demo/masuk', { peranan: 'admin' }); assert.equal(r.status, 503); ok('log masuk demo ditolak');
+  r = await c.get('/__scheduled?cron=7+19+*+*+*'); await new Promise((x) => setTimeout(x, 1500));
+  const after = sql('SELECT (SELECT COUNT(*) FROM members) AS m, (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM payments) AS p')[0];
+  assert.deepEqual(after, before); ok('tugas malam dan permintaan tidak memadam data sebenar');
+  done('demo (pengawal)');
+  process.exit(0);
+}
 
 if (mod === 'biasa') {
   console.log('Demo: sistem sebenar tidak terjejas');

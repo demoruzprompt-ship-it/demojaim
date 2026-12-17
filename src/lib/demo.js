@@ -49,22 +49,41 @@ const DISEKAT = [
 
 let siap = false;
 
-/** Pastikan DB demo ada skema dan data. Dipanggil sebelum setiap permintaan API dalam mod demo (sekali setiap isolate). */
+const TANDA = 'demo_db'; // penanda dalam demo_meta: hanya DB yang ditanda boleh diset semula
+
+async function adaTanda(env) {
+  try { return !!(await env.DB.prepare('SELECT 1 AS x FROM demo_meta WHERE kunci = ? AND nilai = ?').bind(TANDA, '1').first()); } catch { return false; }
+}
+
+/**
+ * Pastikan DB demo ada skema dan data. Dipanggil sebelum setiap permintaan API dalam mod demo (sekali setiap isolate).
+ * PENGAWAL KESELAMATAN: DB yang sudah ada pengguna atau ahli tetapi TIDAK bertanda demo dianggap DB sebenar.
+ * Demo enggan menyentuhnya (tiada set semula, tiada tulis) supaya data sebenar tidak boleh terpadam jika
+ * Worker demo tersilap diikat pada D1 sebenar.
+ */
 export async function ensureDemo(env) {
   if (siap) return;
-  let ada = false;
-  try { ada = ((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()) || {}).n > 0; } catch { ada = false; }
-  if (!ada) await resetDemo(env, { skema: true });
+  if (!(await adaTanda(env))) {
+    let n = 0;
+    try {
+      const u = await env.DB.prepare('SELECT (SELECT COUNT(*) FROM users) AS u, (SELECT COUNT(*) FROM members) AS m').first();
+      n = (u.u || 0) + (u.m || 0);
+    } catch { n = 0; } // jadual belum wujud: DB kosong
+    if (n > 0) throw new HttpError(503, 'DEMO_BUKAN_DB_DEMO', 'Worker demo diikat pada pangkalan data yang bukan DB demo. Demo enggan menyentuhnya. Semak database_id dalam wrangler.demo.toml.');
+    await resetDemo(env, { skema: true, awal: true });
+  }
   siap = true;
 }
 
-/** Set semula semua data demo kepada snapshot (satu transaksi D1). */
-export async function resetDemo(env, { skema = false } = {}) {
+/** Set semula semua data demo kepada snapshot (satu transaksi D1). Hanya pada DB bertanda demo (atau permulaan DB kosong). */
+export async function resetDemo(env, { skema = false, awal = false } = {}) {
+  if (!awal && !(await adaTanda(env))) throw new HttpError(503, 'DEMO_BUKAN_DB_DEMO', 'Set semula ditolak: ini bukan DB demo.');
   const { SCHEMA, SNAPSHOT, SNAPSHOT_PADA } = await data();
   const st = [];
   if (skema) for (const q of SCHEMA) st.push(env.DB.prepare(q));
   for (const t of JADUAL_DEMO) st.push(env.DB.prepare(`DELETE FROM ${t}`));
   for (const q of SNAPSHOT) st.push(env.DB.prepare(q));
+  st.push(env.DB.prepare("INSERT INTO demo_meta (kunci, nilai) VALUES (?, '1') ON CONFLICT(kunci) DO UPDATE SET nilai = '1'").bind(TANDA));
   st.push(env.DB.prepare("INSERT INTO demo_meta (kunci, nilai) VALUES ('reset_pada', ?) ON CONFLICT(kunci) DO UPDATE SET nilai = excluded.nilai").bind(nowIso()));
   await env.DB.batch(st);
   return { ok: true, snapshot: SNAPSHOT_PADA };

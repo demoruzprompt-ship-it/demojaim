@@ -33,6 +33,11 @@ rm -rf "$LOG/demo-state"
 npx wrangler dev --local --port 8797 --ip 127.0.0.1 --test-scheduled --persist-to "$LOG/demo-state" --var DEMO_MODE:1 > "$LOG/wrangler-demo.log" 2>&1 & W=$!
 for i in $(seq 1 60); do curl -s http://127.0.0.1:8797/api/health >/dev/null && break; sleep 1; done
 out=$(BASE=http://127.0.0.1:8797 node tests/demo.test.mjs 2>&1) && echo "LULUS  demo: $(echo "$out" | grep -E '^LULUS' | tail -1)" || { echo "GAGAL  demo"; echo "$out" | tail -20; FAIL=1; }
+# Pengawal: Worker DEMO_MODE=1 pada DB SEBENAR (state biasa, ada data ujian) mesti enggan dan tidak memadam.
+kill $W 2>/dev/null; pkill -f "wrangler dev" 2>/dev/null; sleep 2
+npx wrangler dev --local --port 8798 --ip 127.0.0.1 --test-scheduled --var DEMO_MODE:1 > "$LOG/wrangler-guard.log" 2>&1 & W=$!
+for i in $(seq 1 60); do curl -s http://127.0.0.1:8798/api/health >/dev/null && break; sleep 1; done
+out=$(BASE=http://127.0.0.1:8798 node tests/demo.test.mjs guard 2>&1) && echo "LULUS  demo-pengawal: $(echo "$out" | grep -E '^LULUS' | tail -1)" || { echo "GAGAL  demo-pengawal"; echo "$out" | tail -20; FAIL=1; }
 for f in public/js/*.js public/js/views/*.js src/*.js src/lib/*.js src/routes/*.js src/demo/*.js scripts/*.mjs; do node --check "$f" 2>/dev/null || { echo "SINTAKS $f"; FAIL=1; }; done
 [ $FAIL -eq 0 ] && echo "SEMUA LULUS" || echo "ADA KEGAGALAN (log: $LOG)"
 exit $FAIL
