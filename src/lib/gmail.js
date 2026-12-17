@@ -3,6 +3,7 @@
 // Gmail menulis semula pengepala From kepada akaun yang disambung; hanya nama paparan yang boleh diubah.
 import { urls, clientId, driveSetupReady, openToken } from './drive.js';
 import { toB64Url } from './crypto.js';
+import { isDemo, DEMO_GMAIL } from './demo.js';
 
 export const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.send';
 
@@ -17,6 +18,7 @@ async function cfg(env) {
 }
 
 export async function gmailStatus(env) {
+  if (isDemo(env)) return { ...DEMO_GMAIL };
   const c = await cfg(env);
   return { disediakan: driveSetupReady(env), tersambung: !!c.gmail_token_enc, akaun: c.gmail_akaun || null };
 }

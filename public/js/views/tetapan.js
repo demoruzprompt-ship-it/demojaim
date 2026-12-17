@@ -93,6 +93,11 @@ async function renderDrive(box, params) {
   }
   let st;
   try { st = await api('/drive/status'); } catch (e) { mount(box, h('h2', {}, 'Storan fail (Google Drive)'), h('p', { class: 'caption' }, e.message)); return; }
+  if (st.sumber === 'demo') {
+    mount(box, h('div', { class: 'page-head' }, h('h2', {}, 'Storan fail (Google Drive)'), badge('Simulasi demo', 'warning')),
+      h('p', { class: 'caption' }, 'Dalam demo, gambar, slip dan lampiran disimpan dalam storan simulasi (bukan Google Drive) dan dipadam setiap kali demo diset semula. Pada sistem sebenar, di sinilah admin menyambung akaun Google Drive rasmi persatuan.'));
+    return;
+  }
   const sambung = h('button', { class: 'btn btn-primary btn-sm' }, st.sumber === 'aplikasi' ? 'Sambung semula' : 'Sambung Google Drive');
   sambung.onclick = () => busy(sambung, async () => {
     try { const r = await api('/drive/sambung', { method: 'POST', body: {} }); location.href = r.url; }
@@ -155,6 +160,12 @@ async function renderEmel(box, params) {
       catch (e) { alert.show(e.message); }
     });
   };
+  if (st.penyedia === 'demo') {
+    mount(box, h('div', { class: 'page-head' }, h('h2', {}, 'Emel (jemputan dan lupa kata laluan)'), badge('Simulasi demo', 'warning')), alert,
+      h('p', { class: 'caption' }, 'Dalam demo, emel tidak dihantar. Semua emel (jemputan, lupa kata laluan, ujian) masuk ke ', h('a', { href: '#/demo-emel' }, 'Peti emel demo'), '. Pada sistem sebenar, admin menyambung akaun Gmail rasmi persatuan di sini.'),
+      h('div', { class: 'actions' }, kepada, uji));
+    return;
+  }
   const lain = st.sedia && st.penyedia !== 'gmail';
   mount(box,
     h('div', { class: 'page-head' }, h('h2', {}, 'Emel (jemputan dan lupa kata laluan)'), st.sedia ? badge(`Aktif (${st.penyedia})`, 'success') : badge('Belum disambung', 'warning')),

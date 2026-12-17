@@ -26,6 +26,13 @@ for i in $(seq 1 60); do curl -s http://127.0.0.1:8787/api/health >/dev/null && 
 out=$(node tests/gmail.test.mjs 2>&1); rc=$?
 if [ $rc -eq 0 ]; then echo "LULUS  gmail: $(echo "$out" | grep -E '^LULUS' | tail -1)"; else echo "GAGAL  gmail"; echo "$out" | head -25; FAIL=1; fi
 out=$(node tests/pentest.mjs 2>&1) && echo "LULUS  pentest: $(echo "$out" | tail -1)" || { echo "GAGAL  pentest"; echo "$out" | tail -15; FAIL=1; }
-for f in public/js/*.js public/js/views/*.js src/*.js src/lib/*.js src/routes/*.js; do node --check "$f" 2>/dev/null || { echo "SINTAKS $f"; FAIL=1; }; done
+out=$(node tests/demo.test.mjs biasa 2>&1) && echo "LULUS  demo-biasa: $(echo "$out" | grep -E '^LULUS' | tail -1)" || { echo "GAGAL  demo-biasa"; echo "$out" | head -15; FAIL=1; }
+# Mod demo: Worker berasingan dengan DEMO_MODE=1 dan DB kosong sendiri (mula sendiri daripada snapshot).
+kill $W 2>/dev/null; pkill -f "wrangler dev" 2>/dev/null; sleep 2
+rm -rf "$LOG/demo-state"
+npx wrangler dev --local --port 8797 --ip 127.0.0.1 --test-scheduled --persist-to "$LOG/demo-state" --var DEMO_MODE:1 > "$LOG/wrangler-demo.log" 2>&1 & W=$!
+for i in $(seq 1 60); do curl -s http://127.0.0.1:8797/api/health >/dev/null && break; sleep 1; done
+out=$(BASE=http://127.0.0.1:8797 node tests/demo.test.mjs 2>&1) && echo "LULUS  demo: $(echo "$out" | grep -E '^LULUS' | tail -1)" || { echo "GAGAL  demo"; echo "$out" | tail -20; FAIL=1; }
+for f in public/js/*.js public/js/views/*.js src/*.js src/lib/*.js src/routes/*.js src/demo/*.js scripts/*.mjs; do node --check "$f" 2>/dev/null || { echo "SINTAKS $f"; FAIL=1; }; done
 [ $FAIL -eq 0 ] && echo "SEMUA LULUS" || echo "ADA KEGAGALAN (log: $LOG)"
 exit $FAIL

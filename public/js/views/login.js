@@ -2,6 +2,7 @@
 import { h, field, alertBox, busy } from '../ui.js';
 import { api } from '../api.js';
 import { renderGoogleButton } from '../google.js';
+import { kadCubaSebagai } from './demo.js';
 
 export function renderLogin(root, ctx, { mesej } = {}) {
   const ic = field({ label: 'No. Kad Pengenalan', name: 'ic', required: true, attrs: { inputmode: 'numeric', autocomplete: 'username', maxlength: '14', placeholder: 'Contoh: 800101045678' } });
@@ -33,6 +34,8 @@ export function renderLogin(root, ctx, { mesej } = {}) {
     h('a', { class: 'laman-back', href: '#/laman' }, '‹ Laman utama'),
     h('div', { class: 'auth-brand' }, h('img', { class: 'auth-logo', src: '/icons/logo-penuh.png', alt: 'Logo rasmi persatuan', width: 200, height: 210 }), h('h1', {}, 'e-Takmir Melaka'), h('p', { class: 'muted' }, ctx.config.nama_persatuan || "Persatuan Guru Ta'amir Masjid & Madrasah Negeri Melaka (PERTAMA)")),
     mesej ? h('div', { class: 'alert alert-info', role: 'status' }, mesej) : null,
+    ctx.config.demo ? kadCubaSebagai(ctx) : null,
+    ctx.config.demo ? h('div', { class: 'divider' }, h('span', {}, 'atau log masuk biasa')) : null,
     alert, form,
     ctx.config.google_client_id ? h('div', { class: 'divider' }, h('span', {}, 'atau')) : null,
     gBox,
@@ -49,5 +52,5 @@ export function renderLogin(root, ctx, { mesej } = {}) {
       ctx.signedIn(r.user);
     } catch (err) { alert.show(err.message); }
   });
-  ic.input.focus();
+  if (!ctx.config.demo) ic.input.focus();
 }

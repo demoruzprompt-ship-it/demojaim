@@ -24,11 +24,20 @@ Petunjuk: ✅ siap dan diuji tempatan · ⏳ kod siap, perlu akaun/credential se
 | Emel melalui Gmail API (mock Google) | 25 | ✅ |
 | Laman web ahli: pengumuman dan artikel | 50 | ✅ |
 | Pentest automatik (Fasa 10.2) | 38 | ✅ |
-| **Jumlah** | **489** | ✅ |
+| Mod demo (sistem sebenar tidak terjejas + Worker demo) | 3 + 27 | ✅ |
+| **Jumlah** | **519** | ✅ |
 
 Ujian pelayar (Playwright, desktop + Pixel 7): aliran guru bayar slip > bendahari lulus > resit PDF; bayaran online mock > kembali > berjaya; tuntutan guru hantar > SU semak; eksport Excel/PDF; semak resit awam; tiada ralat konsol, tiada skrol mendatar.
 
 Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; matriks satu daerah 22 ms; Yuran Saya 12 ms.
+
+## Sistem demo awam (tambahan, 17/12/2026)
+
+- Worker kedua `etakmir-demo` (wrangler.demo.toml) dengan D1 sendiri dan `DEMO_MODE=1`. Kod sama; tanpa `DEMO_MODE`, laluan `/api/demo/*` = 404 (diuji).
+- Log masuk satu klik untuk 6 peranan; bank simulasi menggantikan Bayarcash; peti emel demo menggantikan penghantaran emel; fail dalam D1 demo, bukan Drive.
+- Data rekaan dijana oleh `scripts/demo-jana.mjs` melalui aliran API sebenar: 63 ahli, 271 bayaran, 2,038 baris yuran, 3 tuntutan, 2 aduan, 8 pos laman.
+- Set semula setiap malam (cron) dan butang (sekali setiap 10 minit). Sekatan tetapan akaun/Drive/Gmail, had kadar per IP, `noindex`.
+- Belum di-deploy: perlu D1 `etakmir-demo` dan ID dalam `wrangler.demo.toml` (DEPLOY.md Bahagian M).
 
 ## Laman web ahli (tambahan, 17/12/2026)
 

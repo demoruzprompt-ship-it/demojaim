@@ -3,6 +3,7 @@
 //   payload = medan tertentu, disusun ikut nama kunci (ksort), digabung dengan '|',
 //   kemudian HMAC-SHA256 (hex) dengan API secret key.
 import { hmacSha256Hex, safeEqual } from './crypto.js';
+import { isDemo, demoIntent, demoTransactions } from './demo.js';
 
 export const BASE_URL = {
   sandbox: 'https://api.console.bayarcash-sandbox.com/v3/',
@@ -62,6 +63,7 @@ function mockBase(env) {
   return /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u) ? u : null;
 }
 export function bayarcashReady(env) {
+  if (isDemo(env)) return true;
   if (env.BAYARCASH_ENV === 'mock') return !!mockBase(env) && !!env.BAYARCASH_API_SECRET_KEY;
   return !!(env.BAYARCASH_PORTAL_KEY && env.BAYARCASH_API_TOKEN && env.BAYARCASH_API_SECRET_KEY);
 }
@@ -101,6 +103,7 @@ async function bcFetch(env, path, init = {}) {
 
 /** Cipta payment intent. Pulangkan { status, body } (body.url = halaman bayaran). */
 export async function createPaymentIntent(env, { order_number, amount, payer_name, payer_email, payer_telephone_number, return_url, callback_url, payment_channel }, idempotencyKey) {
+  if (isDemo(env)) return demoIntent({ order_number, return_url });
   const c = cfg(env);
   const data = { portal_key: c.portal, order_number, amount, payer_name, payer_email, return_url, callback_url };
   if (payer_telephone_number) data.payer_telephone_number = payer_telephone_number;
@@ -115,5 +118,6 @@ export async function createPaymentIntent(env, { order_number, amount, payer_nam
 
 /** Tanya transaksi ikut order number (sumber kebenaran sebelum tanda bayaran berjaya). */
 export async function getTransactionsByOrderNumber(env, orderNumber) {
+  if (isDemo(env)) return demoTransactions(env, orderNumber);
   return bcFetch(env, 'transactions?order_number=' + encodeURIComponent(orderNumber));
 }

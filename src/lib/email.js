@@ -3,6 +3,7 @@
 // 2) Resend / Brevo: EMAIL_PROVIDER (resend|brevo), EMAIL_API_KEY, EMAIL_FROM ("Nama <alamat@domain>" atau "alamat@domain").
 // Mod ujian: EMAIL_PROVIDER=mock dengan EMAIL_MOCK_URL (hanya localhost).
 import { gmailStatus, gmailSend } from './gmail.js';
+import { isDemo, demoSend } from './demo.js';
 
 function mockBase(env) {
   const u = env.EMAIL_MOCK_URL;
@@ -18,6 +19,7 @@ export function emailConfig(env) {
 }
 /** Penyedia aktif: EMAIL_PROVIDER yang dinyatakan; jika kosong, Gmail jika sudah disambung. Pulangkan { provider, akaun } atau null. */
 export async function emailActive(env) {
+  if (isDemo(env)) return { provider: 'demo', akaun: 'Peti keluar demo' };
   const p = String(env.EMAIL_PROVIDER || '').toLowerCase();
   if (p === '' || p === 'gmail') {
     const g = await gmailStatus(env);
@@ -54,6 +56,7 @@ export function buildRequest(env, { to, subject, text, html }) {
 /** Hantar satu emel. Pulangkan true/false; tidak melontar dan tidak mencatat alamat penerima. */
 export async function sendEmail(env, msg) {
   if (!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(msg.to)) return false;
+  if (isDemo(env)) return demoSend(env, msg);
   const a = await emailActive(env);
   if (!a) return false;
   if (a.provider === 'gmail') return gmailSend(env, msg);

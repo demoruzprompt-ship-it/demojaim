@@ -5,9 +5,10 @@ import { requireAuth } from './lib/session.js';
 import { health } from './routes/health.js';
 import { uploadFile, downloadFile } from './routes/files.js';
 import { filesAuthz } from './routes/files-authz.js';
-import { createOnline, gatewayCallback, gatewayReturn, checkStatus, cancelOnline, listEvents, reprocessEvent } from './routes/gateway.js';
+import { createOnline, gatewayCallback, gatewayReturn, checkStatus, cancelOnline, listEvents, reprocessEvent, processOrder } from './routes/gateway.js';
+import { isDemo, ensureDemo, demoGuard, resetDemo, demoMasuk, demoEmel, demoInfo, demoReset, demoBankInfo, demoBankBayar } from './lib/demo.js';
 import { setupAdmin, usersExist } from './routes/setup.js';
-import { config, login, loginGoogle, activate, logout, me, consent } from './routes/auth.js';
+import { config, login, loginGoogle, activate, logout, me, consent, loginResponse } from './routes/auth.js';
 import { changePassword, linkGoogle, unlinkGoogle, logoutAll } from './routes/account.js';
 import { listUsers, listOtherUsers, generateCodes, setRole, setActive } from './routes/admin-users.js';
 import { listDaerah } from './routes/misc.js';
@@ -27,6 +28,16 @@ import { publicHome, publicList, publicGet, publicFile, listPosts, getPost, crea
 // Laluan yang menerima POST dari luar (bukan pelayar pengguna): dikecualikan dari semakan Origin.
 const EXTERNAL_POST = new Set(['/api/gateway/callback']);
 const UUID = '([0-9a-f-]{36})';
+
+// Laluan mod demo sahaja (DEMO_MODE=1). Pada sistem sebenar laluan ini tidak wujud (404).
+const DEMO_ROUTES = [
+  ['POST', /^\/api\/demo\/masuk$/, (r, e) => demoMasuk(r, e, loginResponse)],
+  ['GET', /^\/api\/demo\/emel$/, demoEmel],
+  ['GET', /^\/api\/demo\/info$/, demoInfo],
+  ['POST', /^\/api\/demo\/reset$/, demoReset],
+  ['GET', /^\/api\/demo\/bank\/(PY-\d{4}-\d{6})$/, (r, e, m) => demoBankInfo(r, e, m[1])],
+  ['POST', /^\/api\/demo\/bank\/(PY-\d{4}-\d{6})$/, (r, e, m) => demoBankBayar(r, e, m[1], processOrder)],
+];
 
 const routes = [
   ['GET', /^\/api\/health$/, health],
@@ -167,8 +178,10 @@ function checkOrigin(request, url) {
 
 async function handleApi(request, env, url, ctx) {
   checkOrigin(request, url);
+  const demo = isDemo(env);
+  if (demo) { await ensureDemo(env); await demoGuard(request, env, url); }
   let methodMismatch = false;
-  for (const [method, re, handler] of routes) {
+  for (const [method, re, handler] of demo ? [...DEMO_ROUTES, ...routes] : routes) {
     const m = url.pathname.match(re);
     if (!m) continue;
     if (method !== request.method) { methodMismatch = true; continue; }
@@ -186,6 +199,12 @@ async function handleSetupPage(request, env, url) {
   return env.ASSETS.fetch(new Request(new URL('/setup', url), request));
 }
 
+// Demo awam tidak patut diindeks enjin carian.
+function demoHeaders(env, res) {
+  if (isDemo(env)) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  return res;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -196,14 +215,16 @@ export default {
       } catch (e) {
         res = errorResponse(e);
       }
-      return withSecurityHeaders(res, { api: true });
+      return demoHeaders(env, withSecurityHeaders(res, { api: true }));
     }
     if (url.pathname === '/setup' || url.pathname === '/setup.html') {
-      return withSecurityHeaders(await handleSetupPage(request, env, url));
+      return demoHeaders(env, withSecurityHeaders(await handleSetupPage(request, env, url)));
     }
-    return withSecurityHeaders(await env.ASSETS.fetch(request));
+    return demoHeaders(env, withSecurityHeaders(await env.ASSETS.fetch(request)));
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runScheduled(env).catch((e) => console.error('Tugas berjadual gagal', e)));
+    // Demo: set semula data setiap malam. Sistem sebenar: tugas penyelenggaraan biasa.
+    const kerja = isDemo(env) ? ensureDemo(env).then(() => resetDemo(env)) : runScheduled(env);
+    ctx.waitUntil(kerja.catch((e) => console.error('Tugas berjadual gagal', e)));
   },
 };

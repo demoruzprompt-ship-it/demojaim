@@ -7,6 +7,7 @@ import { assertNotBlocked, recordFailure, clearFailures, cleanupExpired } from '
 import { verifyGoogleIdToken } from '../lib/google.js';
 import { auditStmt, audit } from '../lib/audit.js';
 import { emailReady } from '../lib/email.js';
+import { isDemo } from '../lib/demo.js';
 
 const GENERIC_LOGIN = 'No. IC atau kata laluan tidak sah.';
 const GENERIC_ACT = 'Maklumat tidak sah atau kod telah tamat.';
@@ -17,7 +18,7 @@ export function validatePassword(pw) {
   return null;
 }
 
-async function loginResponse(env, request, user, auditEntry) {
+export async function loginResponse(env, request, user, auditEntry) {
   const sess = await newSession(env, user, request);
   await env.DB.batch([...sess.stmts, auditStmt(env, auditEntry)]);
   await cleanupExpired(env);
@@ -30,8 +31,8 @@ async function loginResponse(env, request, user, auditEntry) {
 export async function config(request, env) {
   const r = await env.DB.prepare("SELECT kunci, nilai FROM settings WHERE kunci IN ('nama_persatuan','addon_semak_resit','addon_whatsapp')").all();
   const st = Object.fromEntries(r.results.map((x) => [x.kunci, x.nilai]));
-  return json({ ok: true, google_client_id: env.GOOGLE_CLIENT_ID || null, emel: await emailReady(env), nama_persatuan: st.nama_persatuan ?? null,
-    semak_resit: st.addon_semak_resit !== '0', whatsapp: st.addon_whatsapp !== '0' });
+  return json({ ok: true, google_client_id: isDemo(env) ? null : env.GOOGLE_CLIENT_ID || null, emel: await emailReady(env), nama_persatuan: st.nama_persatuan ?? null,
+    semak_resit: st.addon_semak_resit !== '0', whatsapp: st.addon_whatsapp !== '0', demo: isDemo(env) });
 }
 
 export async function login(request, env) {

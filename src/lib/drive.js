@@ -4,6 +4,7 @@
 // kunci diterbitkan daripada secret DRIVE_CLIENT_SECRET, jadi salinan D1 sahaja tidak mendedahkan token.
 import { HttpError } from './http.js';
 import { fromB64, toB64, toB64Url, fromB64Url, randomBytes } from './crypto.js';
+import { isDemo, demoUpload, demoDownload, demoDelete, DEMO_STORAN } from './demo.js';
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const ROOT_NAME = 'e-Takmir Melaka';
@@ -156,6 +157,7 @@ export async function ensureFolders(env, { semak = false } = {}) {
 
 // ---- Antara muka storan (sama seperti versi gateway) ----
 export async function driveUpload(env, { jenis, filename, mime, dataB64 }, retry = true) {
+  if (isDemo(env)) return demoUpload(env, { jenis, mime, dataB64 });
   const folders = await ensureFolders(env);
   const parent = folders[SUB[jenis]];
   if (!parent) throw err(400, 'INPUT_TIDAK_SAH', 'Jenis fail tidak sah.');
@@ -179,6 +181,7 @@ export async function driveUpload(env, { jenis, filename, mime, dataB64 }, retry
 }
 
 export async function driveDownload(env, driveFileId) {
+  if (isDemo(env)) return demoDownload(env, driveFileId);
   const res = await api(env, `${urls(env).api}/files/${encodeURIComponent(driveFileId)}?alt=media`);
   if (!res.ok) {
     console.error('Drive muat turun gagal', res.status);
@@ -190,6 +193,7 @@ export async function driveDownload(env, driveFileId) {
 
 /** "Padam": pindah ke folder _arkib (bukan padam kekal), ikut amalan gateway lama. */
 export async function driveDelete(env, driveFileId) {
+  if (isDemo(env)) return demoDelete(env, driveFileId);
   const folders = await ensureFolders(env);
   const u = urls(env);
   const f = await apiJson(env, `${u.api}/files/${encodeURIComponent(driveFileId)}?fields=parents`);
@@ -199,6 +203,7 @@ export async function driveDelete(env, driveFileId) {
 }
 
 export async function drivePing(env) {
+  if (isDemo(env)) return { ok: true, folders: ['demo'] };
   const folders = await ensureFolders(env, { semak: true });
   return { ok: true, folders: Object.keys(folders).filter((k) => k !== 'root') };
 }
@@ -212,6 +217,7 @@ export async function driveRevoke(env, sealed) {
 
 /** Status untuk paparan Tetapan (tanpa memanggil Google). */
 export async function driveStatus(env) {
+  if (isDemo(env)) return { ...DEMO_STORAN };
   const rt = await refreshToken(env);
   return { disediakan: driveSetupReady(env), tersambung: !!rt, sumber: rt ? rt.sumber : null, akaun: await setting(env, 'drive_akaun') };
 }

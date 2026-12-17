@@ -227,6 +227,31 @@ Tanda setiap satu:
 
 ---
 
+## Bahagian M: Sistem DEMO awam (pilihan, berasingan)
+
+Demo ialah Worker KEDUA dengan D1 sendiri. Klien boleh cuba semua butang dengan data rekaan. Sistem sebenar tidak disentuh: kod yang sama, tetapi ciri demo hanya hidup bila `DEMO_MODE=1`.
+
+1. Cloudflare > Workers & Pages > D1 > Create database. Nama: `etakmir-demo`. Salin Database ID.
+2. Buka `wrangler.demo.toml`, tukar `GANTI-DENGAN-ID-D1-DEMO` kepada ID tadi. Commit.
+3. Deploy: `npx wrangler deploy -c wrangler.demo.toml` (atau Workers & Pages > Create > import repo yang sama, dengan perintah deploy `npx wrangler deploy -c wrangler.demo.toml`).
+4. Buka `https://etakmir-demo.<akaun>.workers.dev/`. Permintaan pertama mencipta jadual dan data contoh sendiri (beberapa saat). TIDAK perlu jalankan schema.sql.
+5. Domain kemudian (cth `demo.etakmirmelaka.my`): Worker `etakmir-demo` > Settings > Domains & Routes > Add custom domain.
+
+JANGAN tetapkan secret (Bayarcash, Google, emel, SETUP_TOKEN) pada Worker demo. Ia tidak menggunakannya.
+
+Apa yang berbeza dalam demo:
+- Log masuk satu klik "Cuba sebagai" (Admin, YDP, SU, Bendahari, dua Guru). Tiada IC atau kata laluan.
+- Bayaran online pergi ke halaman bank simulasi (Berjaya, Gagal, Batal), bukan Bayarcash. Selepas itu aliran sebenar (pengesahan, resit) berjalan seperti biasa.
+- Emel tidak dihantar. Semua emel masuk ke "Peti emel demo" (`#/demo-emel`).
+- Fail disimpan dalam D1 demo, bukan Google Drive. Had 1.4 MB setiap fail, 40 MB semua.
+- Data diset semula setiap malam (03:07) dan melalui butang "Set semula data" (sekali setiap 10 minit).
+- Disekat: tukar kata laluan, log keluar semua peranti, Google Sign-In, sambung/putus Drive dan Gmail, /setup.
+- Had kadar: 60 tindakan tulis seminit dan 30 log masuk demo setiap 10 minit bagi setiap IP. Header `X-Robots-Tag: noindex`.
+
+Demo TIDAK membuktikan integrasi sebenar Google Drive, Gmail atau Bayarcash. Itu diuji pada sistem sebenar (Bahagian K).
+
+Kemas kini data contoh (bila skema atau aliran berubah): `node scripts/demo-jana.mjs`. Skrip menjalankan aliran sebenar melalui API dalam mod demo dan menulis semula `src/demo/data.js`. Semua nama, IC, telefon dan emel adalah rekaan (`@contoh.test`).
+
 ## Ujian tempatan (untuk pembangun)
 
 ```bash

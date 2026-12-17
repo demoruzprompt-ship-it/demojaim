@@ -1,0 +1,25 @@
+# e-Takmir Melaka: Worker DEMO awam (berasingan daripada sistem sebenar).
+# Deploy: npx wrangler deploy -c wrangler.demo.toml
+# Guna D1 SENDIRI (bukan DB sebenar). Worker mencipta jadual dan data contoh sendiri pada permintaan pertama.
+# JANGAN tetapkan secret Bayarcash, Google atau emel pada Worker ini: demo tidak memerlukannya.
+name = "etakmir-demo"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+DEMO_MODE = "1"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "etakmir-demo"
+# Tukar kepada database_id D1 "etakmir-demo" (Workers & Pages > D1). Bukan rahsia.
+database_id = "GANTI-DENGAN-ID-D1-DEMO"
+
+# Set semula data demo setiap malam 03:07 waktu Malaysia (19:07 UTC).
+[triggers]
+crons = ["7 19 * * *"]

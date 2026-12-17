@@ -30,6 +30,7 @@ import { renderLupa } from './views/lupa.js';
 import { renderTetapSemula } from './views/tetap-semula.js';
 import { renderLaman, renderPosAwam } from './views/laman.js';
 import { renderUrusLaman } from './views/urus-laman.js';
+import { pasangJalurDemo, renderDemoEmel, renderDemoBank } from './views/demo.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -80,6 +81,9 @@ async function render() {
   if (route === 'tetap-semula') { document.title = 'Tetapkan Kata Laluan · e-Takmir Melaka'; return renderTetapSemula(root, ctx); }
   // Laman web ahli (awam): halaman hadapan, pengumuman dan artikel. Pelawat tanpa sesi di "/" melihat laman ini.
   { const { base: pb, params: pp } = splitRoute(route);
+    // Mod demo sahaja: peti emel demo (awam) dan bank simulasi (perlu log masuk).
+    if (ctx.config.demo && pb === 'demo-emel') return renderDemoEmel(root, ctx);
+    if (ctx.config.demo && pb === 'demo-bank' && state.user) return renderDemoBank(root, ctx, pp[0]);
     if (pb === 'laman' || (route === '' && !state.user)) return renderLaman(root, ctx);
     if (pb === 'pengumuman' || pb === 'artikel') return renderPosAwam(root, ctx, pb, pp); }
   if (!state.user) {
@@ -112,6 +116,7 @@ async function render() {
 async function boot() {
   registerSW();
   try { ctx.config = await api('/config'); } catch { ctx.config = {}; }
+  if (ctx.config.demo) pasangJalurDemo(ctx);
   try { state.user = (await api('/me')).user; } catch { state.user = null; }
   window.addEventListener('hashchange', render);
   window.addEventListener('offline', () => toast('Tiada sambungan internet.', 'error'));
