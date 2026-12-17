@@ -18,7 +18,7 @@ DEMO_MODE = "1"
 binding = "DB"
 database_name = "etakmir-demo"
 # Tukar kepada database_id D1 "etakmir-demo" (Workers & Pages > D1). Bukan rahsia.
-database_id = "GANTI-DENGAN-ID-D1-DEMO"
+database_id = "f9ecbc8b-7237-4dd4-8dde-36b00499510b"
 
 # Set semula data demo setiap malam 03:07 waktu Malaysia (19:07 UTC).
 [triggers]
