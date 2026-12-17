@@ -16,7 +16,7 @@ export async function renderResit(main, ctx, params = []) {
   ];
   const box = h('section', { class: 'card receipt-box', id: 'resit' },
     h('div', { class: 'receipt-head' }, h('div', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo persatuan', width: 36, height: 36 })),
-      h('div', {}, h('strong', {}, ps.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka'),
+      h('div', {}, h('strong', {}, ps.nama_persatuan || "Persatuan Guru Ta'amir Masjid & Madrasah Negeri Melaka (PERTAMA)"),
         ps.no_pendaftaran ? h('div', { class: 'caption' }, `No. Pendaftaran: ${ps.no_pendaftaran}`) : null,
         ps.alamat ? h('div', { class: 'caption' }, ps.alamat) : null)),
     h('h2', { class: 'receipt-title' }, 'RESIT RASMI'),
@@ -39,7 +39,7 @@ export async function renderResit(main, ctx, params = []) {
         doc.addImage(url, 'PNG', 61, 6, 26, 27.2); y = 39;
       } catch { /* tanpa logo */ }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
-      doc.text(ps.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka', 74, y, { align: 'center' }); y += 5;
+      doc.splitTextToSize(ps.nama_persatuan || "Persatuan Guru Ta'amir Masjid & Madrasah Negeri Melaka (PERTAMA)", 120).forEach((l) => { doc.text(l, 74, y, { align: 'center' }); y += 5; });
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
       if (ps.no_pendaftaran) { doc.text(`No. Pendaftaran: ${ps.no_pendaftaran}`, 74, y, { align: 'center' }); y += 4; }
       if (ps.alamat) { doc.splitTextToSize(ps.alamat, 120).forEach((l) => { doc.text(l, 74, y, { align: 'center' }); y += 4; }); }

@@ -13,7 +13,7 @@ function shell(root, ctx, aktif) {
     ? h('a', { class: 'btn btn-primary', href: '#/' }, 'Ke sistem')
     : h('a', { class: 'btn btn-primary', href: '#/log-masuk' }, 'Log masuk ahli');
   const link = (key, label) => h('a', { class: 'laman-nav-link' + (aktif === key ? ' active' : ''), href: '#/' + key, 'aria-current': aktif === key ? 'page' : null }, label);
-  const nama = ctx.config.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka';
+  const nama = ctx.config.nama_persatuan || "Persatuan Guru Ta'amir Masjid & Madrasah Negeri Melaka (PERTAMA)";
   const header = h('header', { class: 'laman-top' }, h('div', { class: 'laman-wrap laman-top-in' },
     h('a', { class: 'laman-brand', href: '#/laman' },
       h('span', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo', width: 36, height: 36 })),

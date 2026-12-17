@@ -7,7 +7,7 @@ const MEDAN = [
   ['nama_persatuan', 'Nama persatuan', { required: true, attrs: { maxlength: 150 } }],
   ['no_pendaftaran', 'No. pendaftaran (ROS)', { attrs: { maxlength: 50 } }],
   ['alamat', 'Alamat', { attrs: { maxlength: 300 } }],
-  ['maklumat_bank', 'Maklumat akaun bank (untuk bayaran slip)', { attrs: { maxlength: 300 }, hint: 'Cth: Bank Islam 1234567890 (Persatuan Guru Takmir Negeri Melaka)' }],
+  ['maklumat_bank', 'Maklumat akaun bank (untuk bayaran slip)', { attrs: { maxlength: 300 }, hint: 'Cth: Bank Islam 1234567890 (Persatuan Guru Ta\'amir Masjid & Madrasah Negeri Melaka)' }],
   ['nota_resit', 'Nota kaki resit', { attrs: { maxlength: 300 } }],
   ['telefon_hubungi', 'Telefon untuk dihubungi (laman web)', { attrs: { maxlength: 50 }, hint: 'Dipapar kepada orang awam di halaman hadapan.' }],
   ['emel_hubungi', 'Emel untuk dihubungi (laman web)', { type: 'email', attrs: { maxlength: 120 }, hint: 'Dipapar kepada orang awam. Guna emel rasmi persatuan, bukan emel peribadi.' }],

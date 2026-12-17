@@ -1,4 +1,4 @@
-# PRD: e-Takmir Melaka (Sistem Persatuan Guru Takmir Negeri Melaka)
+# PRD: e-Takmir Melaka
 
 Tarikh: 11/12/2026 | Versi: 1.1 | Client/Pemilik: Persatuan Guru Takmir Negeri Melaka (wakil: En. Shahrir Asraf) | Pembangun: AnnurPro Solutions
 

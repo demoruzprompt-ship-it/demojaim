@@ -8,7 +8,7 @@ INSERT OR IGNORE INTO claim_types (nama, perlu_persetujuan_kesihatan) VALUES
  ('Masuk Wad',1),('Haji',0),('Kematian',1),('Berhenti',0);
 
 INSERT OR IGNORE INTO settings (kunci, nilai) VALUES
- ('nama_persatuan','Persatuan Guru Takmir Negeri Melaka'),
+ ('nama_persatuan','Persatuan Guru Ta''amir Masjid & Madrasah Negeri Melaka (PERTAMA)'),
  ('no_pendaftaran',''),
  ('alamat',''),
  ('nota_resit','Resit ini dijana oleh sistem.'),

@@ -29,7 +29,7 @@ export function renderPrivasi(root, ctx) {
 
   root.append(h('main', { class: 'center-page' }, h('div', { class: 'card wide-card' },
     h('h1', {}, 'Notis Privasi'),
-    h('p', { class: 'caption' }, `Versi ${user.versi_notis} · Persatuan Guru Takmir Negeri Melaka`),
+    h('p', { class: 'caption' }, `Versi ${user.versi_notis} · Persatuan Guru Ta'amir Masjid & Madrasah Negeri Melaka (PERTAMA)`),
     h('p', {}, 'Sebelum menggunakan e-Takmir Melaka, sila baca bagaimana data peribadi anda dikendalikan mengikut Akta Perlindungan Data Peribadi 2010.'),
     h('div', { class: 'notice' }, SEKSYEN.map(([t, p]) => h('section', {}, h('h3', {}, t), h('p', {}, p)))),
     alert,
