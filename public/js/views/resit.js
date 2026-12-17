@@ -15,7 +15,7 @@ export async function renderResit(main, ctx, params = []) {
     ['Rujukan', r.rujukan], ['Tarikh bayar', fmtDate(r.tarikh_bayar)], ['Dikeluarkan oleh', r.dikeluarkan_oleh || '-'],
   ];
   const box = h('section', { class: 'card receipt-box', id: 'resit' },
-    h('div', { class: 'receipt-head' }, h('div', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo JAIM', width: 36, height: 36 })),
+    h('div', { class: 'receipt-head' }, h('div', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo persatuan', width: 36, height: 36 })),
       h('div', {}, h('strong', {}, ps.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka'),
         ps.no_pendaftaran ? h('div', { class: 'caption' }, `No. Pendaftaran: ${ps.no_pendaftaran}`) : null,
         ps.alamat ? h('div', { class: 'caption' }, ps.alamat) : null)),
@@ -34,9 +34,9 @@ export async function renderResit(main, ctx, params = []) {
       const doc = new JsPDF({ format: 'a5', unit: 'mm' });
       let y = 16;
       try { // logo (jika gagal dimuat, resit tetap dijana tanpa logo)
-        const blob = await (await fetch('/icons/logo.png')).blob();
+        const blob = await (await fetch('/icons/logo-penuh.png')).blob();
         const url = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = no; fr.readAsDataURL(blob); });
-        doc.addImage(url, 'PNG', 64, 8, 20, 19.5); y = 33;
+        doc.addImage(url, 'PNG', 61, 6, 26, 27.2); y = 39;
       } catch { /* tanpa logo */ }
       doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
       doc.text(ps.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka', 74, y, { align: 'center' }); y += 5;

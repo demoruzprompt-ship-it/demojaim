@@ -383,3 +383,7 @@ code { font-size: .85em; background: var(--surface-2, #F1F4F2); padding: 1px 4px
 }
 .laman-main:focus { outline: none; }
 .laman-nav .btn { white-space: nowrap; }
+.auth-brand { text-align: center; margin-bottom: var(--s4); }
+.auth-brand h1 { margin: var(--s2) 0 0; }
+.auth-brand p { margin: 0; }
+.auth-logo { width: 160px; height: auto; display: block; margin: 0 auto; }

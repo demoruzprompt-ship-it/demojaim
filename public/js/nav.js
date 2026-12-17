@@ -70,7 +70,7 @@ export function renderShell(root, user, active, { onLogout }) {
 
   const header = h('header', { class: 'topbar' },
     toggle,
-    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo JAIM', width: 36, height: 36 })), h('span', { class: 'brand-text' }, h('strong', {}, 'e-Takmir Melaka'), h('small', {}, 'Persatuan Guru Takmir Negeri Melaka'))),
+    h('a', { class: 'brand', href: '#/' }, h('span', { class: 'brand-badge sm' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo persatuan', width: 36, height: 36 })), h('span', { class: 'brand-text' }, h('strong', {}, 'e-Takmir Melaka'), h('small', {}, 'Persatuan Guru Takmir Negeri Melaka'))),
     h('div', { class: 'who' }, h('span', { class: 'who-name' }, user.nama), h('span', { class: 'badge badge-info' }, ROLE_LABEL[user.role] || user.role)));
 
   const main = h('main', { class: 'content', id: 'content', tabindex: '-1' });

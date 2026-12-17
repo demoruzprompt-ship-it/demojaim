@@ -31,7 +31,7 @@ export function renderLogin(root, ctx, { mesej } = {}) {
 
   root.append(h('main', { class: 'center-page' }, h('div', { class: 'card narrow' },
     h('a', { class: 'laman-back', href: '#/laman' }, '‹ Laman utama'),
-    h('div', { class: 'auth-head' }, h('div', { class: 'brand-badge' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo JAIM', width: 56, height: 54 })), h('div', {}, h('h1', {}, 'e-Takmir Melaka'), h('p', { class: 'muted' }, ctx.config.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka'))),
+    h('div', { class: 'auth-brand' }, h('img', { class: 'auth-logo', src: '/icons/logo-penuh.png', alt: 'Logo rasmi persatuan', width: 200, height: 210 }), h('h1', {}, 'e-Takmir Melaka'), h('p', { class: 'muted' }, ctx.config.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka')),
     mesej ? h('div', { class: 'alert alert-info', role: 'status' }, mesej) : null,
     alert, form,
     ctx.config.google_client_id ? h('div', { class: 'divider' }, h('span', {}, 'atau')) : null,

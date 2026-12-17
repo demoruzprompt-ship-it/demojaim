@@ -25,7 +25,7 @@ export function renderSemakResit(root, ctx) {
     h('div', { class: 'field' }, h('label', { for: 'kod' }, 'Kod semakan (10 aksara, tertera pada resit)'), kod), go);
   form.addEventListener('submit', (e) => { e.preventDefault(); busy(go, semak); });
   mount(root, h('main', { class: 'center-page' }, h('div', { class: 'card narrow' },
-    h('div', { class: 'auth-head' }, h('div', { class: 'brand-badge' }, h('img', { class: 'brand-logo', src: '/icons/logo.png', alt: 'Logo JAIM', width: 56, height: 54 })), h('div', {}, h('h1', {}, 'Semak Resit'), h('p', { class: 'muted' }, ctx.config.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka'))),
+    h('div', { class: 'auth-brand' }, h('img', { class: 'auth-logo', src: '/icons/logo-penuh.png', alt: 'Logo rasmi persatuan', width: 200, height: 210 }), h('h1', {}, 'Semak Resit'), h('p', { class: 'muted' }, ctx.config.nama_persatuan || 'Persatuan Guru Takmir Negeri Melaka')),
     form, out,
     h('p', { class: 'auth-foot' }, h('a', { href: '#/' }, ctx.state.user ? '‹ Kembali ke sistem' : '‹ Log masuk')))));
   if (kod.value) busy(go, semak);
