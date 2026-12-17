@@ -14,7 +14,7 @@ npx wrangler dev --local --port 8787 --ip 127.0.0.1 --test-scheduled > "$LOG/wra
 trap 'kill $G $M $E $W 2>/dev/null; pkill -f "wrangler dev" 2>/dev/null' EXIT
 for i in $(seq 1 60); do curl -s http://127.0.0.1:8787/api/health >/dev/null && break; sleep 1; done
 FAIL=0
-for t in google fasa0 fasa1 fasa2 fasa3 fasa4 fasa5 fasa6 fasa7 fasa8 fasa9 drive emel; do
+for t in google fasa0 fasa1 fasa2 fasa3 fasa4 fasa5 fasa6 fasa7 fasa8 fasa9 laman drive emel; do
   f=tests/$t.test.mjs
   out=$(node "$f" 2>&1); rc=$?
   if [ $rc -eq 0 ]; then echo "LULUS  $t: $(echo "$out" | grep -E '^LULUS' | tail -1)"; else echo "GAGAL  $t"; echo "$out" | head -25; FAIL=1; fi

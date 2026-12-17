@@ -23,8 +23,10 @@ export const MENU = [
   { key: 'laporan', label: 'Laporan', icon: 'chart', roles: URUS, group: 'Pentadbiran', fasa: 8 },
   { key: 'pengguna', label: 'Urus Pengguna', icon: 'key', roles: ['admin'], group: 'Pentadbiran', fasa: 1 },
   { key: 'tetapan', label: 'Tetapan', icon: 'settings', roles: ['admin'], group: 'Pentadbiran', fasa: 7 },
+  { key: 'urus-laman', label: 'Laman Web', icon: 'megaphone', roles: ['admin', 'su'], group: 'Pentadbiran', fasa: 10 },
   { key: 'audit', label: 'Audit Log', icon: 'list', roles: ['admin', 'ydp'], group: 'Pentadbiran', fasa: 8 },
   { key: 'akaun', label: 'Akaun Saya', icon: 'shield', roles: ALL, fasa: 1 },
+  { key: 'laman', label: 'Pengumuman & Artikel', icon: 'globe', roles: ALL, fasa: 10 },
 ];
 
 // Bar bawah telefon untuk guru (DBD s.5).

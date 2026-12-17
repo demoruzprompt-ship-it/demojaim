@@ -7,7 +7,7 @@ import { fromB64, toB64, toB64Url, fromB64Url, randomBytes } from './crypto.js';
 
 export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const ROOT_NAME = 'e-Takmir Melaka';
-const SUB = { gambar: 'gambar', slip: 'slip', lampiran_tuntutan: 'tuntutan', lampiran_aduan: 'aduan', _arkib: '_arkib' };
+const SUB = { gambar: 'gambar', slip: 'slip', lampiran_tuntutan: 'tuntutan', lampiran_aduan: 'aduan', gambar_laman: 'laman', lampiran_laman: 'laman', _arkib: '_arkib' };
 const FOLDER_MIME = 'application/vnd.google-apps.folder';
 
 // Mod mock hanya untuk ujian tempatan: URL mesti localhost.
@@ -139,10 +139,17 @@ export async function ensureFolders(env, { semak = false } = {}) {
       if (r.trashed) f = null;
     } catch (e) { if (e.driveStatus === 404) f = null; else throw e; }
   }
-  if (f && f.root && Object.values(SUB).every((s) => f[s])) return f;
+  if (f && f.root) {
+    // Folder baharu (contoh 'laman') ditambah di bawah root sedia ada; jangan cipta root baharu.
+    const tiada = [...new Set(Object.values(SUB))].filter((s) => !f[s]);
+    if (!tiada.length) return f;
+    for (const s of tiada) f[s] = await createFolder(env, s, f.root);
+    await putSetting(env, 'drive_folders', JSON.stringify(f));
+    return f;
+  }
   const root = await createFolder(env, ROOT_NAME, null);
   const out = { root };
-  for (const s of Object.values(SUB)) out[s] = await createFolder(env, s, root);
+  for (const s of new Set(Object.values(SUB))) out[s] = await createFolder(env, s, root);
   await putSetting(env, 'drive_folders', JSON.stringify(out));
   return out;
 }

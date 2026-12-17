@@ -28,6 +28,8 @@ import { renderAudit } from './views/audit.js';
 import { renderSemakResit } from './views/semak-resit.js';
 import { renderLupa } from './views/lupa.js';
 import { renderTetapSemula } from './views/tetap-semula.js';
+import { renderLaman, renderPosAwam } from './views/laman.js';
+import { renderUrusLaman } from './views/urus-laman.js';
 
 const root = document.getElementById('app');
 const state = { user: null, loaded: false, flash: null };
@@ -38,7 +40,7 @@ const VIEWS = {
   'kadar-yuran': renderKadarYuran, 'jadual-yuran': renderJadualYuran, 'yuran-saya': renderYuranSaya, 'import-bayaran': renderImportBayaran,
   bayar: renderBayar, bayaran: renderBayaran, kelulusan: renderKelulusan, resit: renderResit,
   'status-bayaran': renderStatusBayaran, callback: renderCallback, aduan: renderAduan,
-  tuntutan: renderTuntutan, tetapan: renderTetapan, laporan: renderLaporan, audit: renderAudit,
+  tuntutan: renderTuntutan, tetapan: renderTetapan, laporan: renderLaporan, audit: renderAudit, 'urus-laman': renderUrusLaman,
 };
 // Halaman tanpa item menu sendiri (dibuka dari pautan). roles: semakan paparan sahaja; server tetap menyemak.
 const ALL_ROLES = ['admin', 'ydp', 'su', 'bendahari', 'guru'];
@@ -76,6 +78,10 @@ async function render() {
   clear(root);
   if (route === 'semak-resit' && ctx.config.semak_resit !== false) { document.title = 'Semak Resit · e-Takmir Melaka'; return renderSemakResit(root, ctx); }
   if (route === 'tetap-semula') { document.title = 'Tetapkan Kata Laluan · e-Takmir Melaka'; return renderTetapSemula(root, ctx); }
+  // Laman web ahli (awam): halaman hadapan, pengumuman dan artikel. Pelawat tanpa sesi di "/" melihat laman ini.
+  { const { base: pb, params: pp } = splitRoute(route);
+    if (pb === 'laman' || (route === '' && !state.user)) return renderLaman(root, ctx);
+    if (pb === 'pengumuman' || pb === 'artikel') return renderPosAwam(root, ctx, pb, pp); }
   if (!state.user) {
     if (route === 'aktivasi') return renderAktivasi(root, ctx);
     if (route === 'lupa' && ctx.config.emel) return renderLupa(root, ctx);

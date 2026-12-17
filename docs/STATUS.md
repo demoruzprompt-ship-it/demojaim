@@ -1,6 +1,6 @@
 # Status Pelaksanaan (ikut 06-IPD.md)
 
-Tarikh: 11/12/2026 · Semua fasa 0 hingga 10.2 siap dan diuji secara tempatan.
+Tarikh: 17/12/2026 · Semua fasa 0 hingga 10.2 siap dan diuji secara tempatan. Tambahan: laman web ahli (pengumuman dan artikel).
 
 Petunjuk: ✅ siap dan diuji tempatan · ⏳ kod siap, perlu akaun/credential sebenar atau keputusan persatuan
 
@@ -21,12 +21,22 @@ Petunjuk: ✅ siap dan diuji tempatan · ⏳ kod siap, perlu akaun/credential se
 | Fasa 9 Add-on semak resit & WhatsApp | 14 | ✅ |
 | Storan Google Drive (OAuth, mock Google) | 34 | ✅ |
 | Emel: jemputan dan lupa kata laluan (mock emel) | 36 | ✅ |
+| Emel melalui Gmail API (mock Google) | 25 | ✅ |
+| Laman web ahli: pengumuman dan artikel | 50 | ✅ |
 | Pentest automatik (Fasa 10.2) | 38 | ✅ |
-| **Jumlah** | **414** | ✅ |
+| **Jumlah** | **489** | ✅ |
 
 Ujian pelayar (Playwright, desktop + Pixel 7): aliran guru bayar slip > bendahari lulus > resit PDF; bayaran online mock > kembali > berjaya; tuntutan guru hantar > SU semak; eksport Excel/PDF; semak resit awam; tiada ralat konsol, tiada skrol mendatar.
 
 Prestasi tempatan: jana jadual 2020-2027 untuk 312 guru (29,880 baris) 4.3 s; matriks satu daerah 22 ms; Yuran Saya 12 ms.
+
+## Laman web ahli (tambahan, 17/12/2026)
+
+- Pelawat tanpa sesi di `/` melihat halaman hadapan awam: pengumuman (disemat di atas), artikel bergambar, maklumat hubungi, akses pantas. Ahli log masuk di `#/log-masuk`.
+- Admin dan SU urus di menu **Laman Web**: draf, terbit, berjadual (tarikh akan datang), tarik balik, sematkan, gambar muka, lampiran (maks 5), pratonton, padam. Semua tindakan diaudit.
+- Draf dan pos berjadual tidak pernah dipulangkan oleh API awam, termasuk fail. Kandungan dipapar dengan textContent (tiada HTML).
+- Jadual baharu: `posts`, `post_files` (24 jadual). Fail dalam folder Drive `laman`.
+- Had: pautan dikongsi ialah `/#/artikel/<slug>`; pratonton WhatsApp memaparkan tajuk umum laman, bukan tajuk artikel.
 
 ## Status per fasa
 

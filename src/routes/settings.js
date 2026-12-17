@@ -13,6 +13,11 @@ const KUNCI = {
   nota_resit: { max: 300 },
   versi_notis_privasi: { max: 10, wajib: true, re: /^\d+(\.\d+){0,2}$/ },
   bayarcash_token_tamat: { max: 10, tarikh: true },
+  // Laman web ahli (dipapar awam di halaman hadapan)
+  telefon_hubungi: { max: 50 },
+  emel_hubungi: { max: 120, re: /^[^\s@]+@[^\s@]+\.[^\s@]+$/ },
+  waktu_operasi: { max: 150 },
+  tentang_persatuan: { max: 2000, baris: true },
   addon_semak_resit: { max: 1, re: /^[01]$/, lalai: '1' },
   addon_whatsapp: { max: 1, re: /^[01]$/, lalai: '1' },
 };
@@ -31,7 +36,9 @@ export async function putSettings(request, env) {
   const stmts = []; const ubah = [];
   for (const [k, rule] of Object.entries(KUNCI)) {
     if (b[k] === undefined) continue;
-    const v = noFormula(b[k]).slice(0, rule.max);
+    const v = rule.baris
+      ? String(b[k] ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim().slice(0, rule.max)
+      : noFormula(b[k]).slice(0, rule.max);
     if (rule.wajib && !v) throw bad(`Medan ${k} wajib.`);
     if (v && rule.re && !rule.re.test(v)) throw bad(`Format ${k} tidak sah.`);
     if (v && rule.tarikh && !isDate(v)) throw bad('Tarikh tidak sah (YYYY-MM-DD).');

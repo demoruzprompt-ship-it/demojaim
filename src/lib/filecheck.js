@@ -5,6 +5,9 @@ export const FILE_RULES = {
   slip: { mimes: ['image/jpeg', 'image/png', 'application/pdf'], max: 2 * 1024 * 1024 },
   lampiran_tuntutan: { mimes: ['image/jpeg', 'image/png', 'application/pdf'], max: 2 * 1024 * 1024 },
   lampiran_aduan: { mimes: ['image/jpeg', 'image/png', 'application/pdf'], max: 2 * 1024 * 1024 },
+  // Laman web ahli (jadual post_files, bukan files).
+  gambar_laman: { mimes: ['image/jpeg', 'image/png'], max: 1024 * 1024 },
+  lampiran_laman: { mimes: ['image/jpeg', 'image/png', 'application/pdf'], max: 2 * 1024 * 1024 },
 };
 
 export const JENIS_KAITAN = {
@@ -12,6 +15,8 @@ export const JENIS_KAITAN = {
   slip: 'payment',
   lampiran_tuntutan: 'claim',
   lampiran_aduan: 'complaint',
+  gambar_laman: 'post',
+  lampiran_laman: 'post',
 };
 
 /** Kesan jenis sebenar daripada bait pertama; abaikan MIME yang diisytiharkan pelayar. */

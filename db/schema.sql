@@ -262,3 +262,37 @@ CREATE TABLE IF NOT EXISTS consents (
   jenis TEXT NOT NULL CHECK (jenis IN ('umum','kesihatan')),
   masa TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
+
+-- Laman web ahli: pengumuman dan artikel (halaman hadapan awam). Hanya Admin dan SU menulis.
+-- Fail pos disimpan dalam jadual sendiri (bukan `files`) supaya CHECK sedia ada tidak perlu diubah.
+CREATE TABLE IF NOT EXISTS posts (
+  id TEXT PRIMARY KEY,
+  jenis TEXT NOT NULL CHECK (jenis IN ('pengumuman','artikel')),
+  slug TEXT NOT NULL UNIQUE,
+  tajuk TEXT NOT NULL,
+  ringkasan TEXT,
+  kandungan TEXT NOT NULL,
+  kategori TEXT,
+  status TEXT NOT NULL DEFAULT 'draf' CHECK (status IN ('draf','terbit')),
+  terbit_pada TEXT,
+  disemat INTEGER NOT NULL DEFAULT 0 CHECK (disemat IN (0,1)),
+  gambar_file_id TEXT,
+  penulis_user_id TEXT REFERENCES users(id),
+  updated_by TEXT REFERENCES users(id),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_posts_awam ON posts(jenis, status, terbit_pada);
+
+CREATE TABLE IF NOT EXISTS post_files (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL REFERENCES posts(id),
+  drive_file_id TEXT NOT NULL,
+  peranan TEXT NOT NULL CHECK (peranan IN ('gambar','lampiran')),
+  nama_asal TEXT,
+  mime TEXT NOT NULL CHECK (mime IN ('image/jpeg','image/png','application/pdf')),
+  saiz INTEGER NOT NULL,
+  uploaded_by TEXT,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+);
+CREATE INDEX IF NOT EXISTS idx_post_files_post ON post_files(post_id);

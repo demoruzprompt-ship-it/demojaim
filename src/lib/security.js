@@ -32,7 +32,8 @@ export function withSecurityHeaders(response, { api = false } = {}) {
   // Popup Google Sign-In memerlukan same-origin-allow-popups.
   h.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   if (api) {
-    h.set('Cache-Control', 'no-store');
+    // Data awam laman web (pengumuman/artikel terbit) boleh di-cache sebentar; yang lain no-store.
+    if (!(h.get('Cache-Control') || '').startsWith('public')) h.set('Cache-Control', 'no-store');
   } else {
     const ct = h.get('Content-Type') || '';
     if (ct.includes('text/html')) h.set('Cache-Control', 'no-cache');

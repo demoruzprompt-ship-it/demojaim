@@ -9,6 +9,9 @@ const MEDAN = [
   ['alamat', 'Alamat', { attrs: { maxlength: 300 } }],
   ['maklumat_bank', 'Maklumat akaun bank (untuk bayaran slip)', { attrs: { maxlength: 300 }, hint: 'Cth: Bank Islam 1234567890 (Persatuan Guru Takmir Negeri Melaka)' }],
   ['nota_resit', 'Nota kaki resit', { attrs: { maxlength: 300 } }],
+  ['telefon_hubungi', 'Telefon untuk dihubungi (laman web)', { attrs: { maxlength: 50 }, hint: 'Dipapar kepada orang awam di halaman hadapan.' }],
+  ['emel_hubungi', 'Emel untuk dihubungi (laman web)', { type: 'email', attrs: { maxlength: 120 }, hint: 'Dipapar kepada orang awam. Guna emel rasmi persatuan, bukan emel peribadi.' }],
+  ['waktu_operasi', 'Waktu operasi urusetia (laman web)', { attrs: { maxlength: 150, placeholder: 'Cth: Isnin – Khamis, 9.00 pagi – 4.00 petang' } }],
   ['versi_notis_privasi', 'Versi notis privasi', { required: true, attrs: { maxlength: 10 }, hint: 'Tukar nombor versi hanya selepas notis dikemas kini. Semua pengguna perlu bersetuju semula.' }],
   ['bayarcash_token_tamat', 'Tarikh tamat token Bayarcash', { type: 'date', hint: 'Dashboard admin akan beri amaran 30 hari sebelum tarikh ini.' }],
 ];
@@ -20,6 +23,12 @@ export async function renderTetapan(main, ctx) {
   const sw = (k, label, hint) => { const c = h('input', { type: 'checkbox', id: 'sw-' + k, checked: d.settings[k] !== '0' }); const el = h('label', { class: 'check-row', for: 'sw-' + k }, c, h('span', {}, h('strong', {}, label), h('br'), h('span', { class: 'caption' }, hint))); el.key = k; el.val = () => (c.checked ? '1' : '0'); return el; };
   const addons = [sw('addon_semak_resit', 'Semak resit awam (F-18)', 'Halaman awam untuk pihak ketiga semak kesahihan resit melalui kod.'),
     sw('addon_whatsapp', 'Peringatan WhatsApp (F-19)', 'Butang wa.me pada laporan tunggakan untuk Admin dan Bendahari.')];
+  const tentangId = 'f-tentang';
+  const tentang = h('div', { class: 'field' }, h('label', { for: tentangId }, 'Tentang persatuan (laman web)'),
+    h('textarea', { class: 'input', id: tentangId, rows: 4, maxlength: 2000 }, d.settings.tentang_persatuan || ''),
+    h('div', { class: 'caption' }, 'Perenggan ringkas di halaman hadapan. Dipapar kepada orang awam.'));
+  tentang.key = 'tentang_persatuan'; tentang.input = tentang.querySelector('textarea');
+  fields.push(tentang);
   const versiAsal = d.settings.versi_notis_privasi;
   const save = h('button', { class: 'btn btn-primary', type: 'submit' }, 'Simpan tetapan');
   const form = h('form', { class: 'card', novalidate: true }, h('h2', {}, 'Maklumat persatuan'), alert, fields, h('h3', { class: 'mt' }, 'Add-on'), addons, h('div', { class: 'actions' }, save));

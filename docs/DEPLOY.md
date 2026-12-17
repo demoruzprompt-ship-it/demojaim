@@ -28,7 +28,8 @@ Simpan semua kata laluan dalam pengurus kata laluan (Bitwarden/1Password), bukan
 1. Cloudflare dashboard > **Storage & Databases** > **D1** > **Create database**. Nama: `etakmir`. Lokasi: pilih Asia (APAC) jika ditanya.
 2. Buka database > tab **Console**. Salin seluruh isi `db/schema.sql`, tampal, **Execute**.
 3. Salin seluruh isi `db/seed.sql`, tampal, **Execute**.
-4. Semak tab **Tables**: patut ada 22 jadual.
+4. Semak tab **Tables**: patut ada 24 jadual.
+   - **Database sedia ada (naik taraf):** jalankan semula seluruh `db/schema.sql` di Console. Ia selamat dijalankan berulang (`IF NOT EXISTS`); hanya jadual baharu (contoh `posts`, `post_files` untuk laman web) dicipta, data lama tidak disentuh.
 5. Salin **Database ID** (bukan rahsia). Buka `wrangler.toml` dalam repo, ganti `database_id = "00000000-..."` dengan ID itu, commit.
 
 ---
